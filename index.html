@@ -1,0 +1,2263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>Obramat ES03 · Control de Sección</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #F5F5F7;
+    --surface: rgba(255, 255, 255, 0.84);
+    --card: #FFFFFF;
+    --subtle: #F8F8FA;
+    --ink: #1D1D1F;
+    --ink-2: #515154;
+    --ink-3: #86868B;
+    --line: rgba(0, 0, 0, 0.065);
+    --line-strong: rgba(0, 0, 0, 0.14);
+    --blue: #0071E3;
+    --blue-soft: rgba(0, 113, 227, 0.10);
+    --green: #28CD41;
+    --green-ink: #13682B;
+    --green-soft: rgba(40, 205, 65, 0.12);
+    --amber: #FF9F0A;
+    --amber-ink: #8A4F00;
+    --amber-soft: rgba(255, 159, 10, 0.14);
+    --red: #FF3B30;
+    --red-ink: #B42318;
+    --red-soft: rgba(255, 59, 48, 0.11);
+    --purple: #AF52DE;
+    --purple-ink: #6B21A8;
+    --purple-soft: rgba(175, 82, 222, 0.11);
+    --teal: #30B0C7;
+    --teal-ink: #0E5A7A;
+    --teal-soft: rgba(48, 176, 199, 0.12);
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.025), 0 12px 30px rgba(0, 0, 0, 0.025);
+    --radius-xl: 22px;
+    --radius-lg: 18px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.42;
+    letter-spacing: -0.012em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body.pda-readonly input:not([type="search"]),
+  body.pda-readonly select.mutating-select {
+    pointer-events: none;
+    opacity: 0.78;
+    background: var(--subtle);
+  }
+
+  .page { max-width: 1780px; margin: 0 auto; padding: 14px 18px 84px; }
+
+  .header {
+    position: sticky; top: 10px; z-index: 30;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 14px;
+    padding: 10px 16px; border-radius: var(--radius-lg);
+    background: var(--surface);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+  .header-left { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 10px;
+    background: linear-gradient(145deg, #2C2C2E, #141416);
+    color: #fff; font-weight: 700; font-size: 11.5px;
+    display: grid; place-items: center;
+  }
+  .header-left h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.025em; }
+  .header-sub { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .header-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+  .btn, .file-label {
+    appearance: none; border: 1px solid var(--line-strong); background: var(--card);
+    color: var(--ink); font-family: var(--font); font-size: 12px; font-weight: 500;
+    height: 32px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease;
+  }
+  .btn:hover, .file-label:hover { background: var(--subtle); }
+  .btn:active, .file-label:active { transform: scale(0.97); }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  .btn.pda-on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+
+  .nav-wrap { overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; }
+  .nav-wrap::-webkit-scrollbar { display: none; }
+  .nav-seg {
+    display: inline-flex; min-width: 100%; background: rgba(118, 118, 128, 0.10);
+    padding: 3px; border-radius: 13px; gap: 3px;
+  }
+  .nav-btn {
+    flex: 1 0 auto; appearance: none; border: none; background: transparent;
+    color: var(--ink-2); font-family: var(--font); font-size: 12.5px; font-weight: 500;
+    height: 35px; padding: 0 12px; border-radius: 10px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    white-space: nowrap; transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-btn.active { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,0.07); }
+  .nav-pill {
+    font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px;
+    background: rgba(0,0,0,0.055); color: var(--ink-2); font-variant-numeric: tabular-nums;
+  }
+  .nav-btn.active .nav-pill { background: var(--blue-soft); color: var(--blue); }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    padding: 16px 18px; margin-bottom: 12px; box-shadow: var(--shadow);
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin-bottom: 11px; flex-wrap: wrap;
+  }
+  .card-title { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -0.015em; }
+
+  .exec-top {
+    display: grid; grid-template-columns: 270px 1fr; gap: 16px; align-items: center;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-xl);
+    padding: 18px 20px; margin-bottom: 12px; box-shadow: var(--shadow);
+  }
+  @media (max-width: 860px) { .exec-top { grid-template-columns: 1fr; } }
+
+  .health-box { display: flex; align-items: center; gap: 14px; }
+  .ring { width: 82px; height: 82px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; }
+  .ring-hole {
+    width: 64px; height: 64px; border-radius: 50%; background: var(--card);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .ring-num { font-size: 21px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ring-lbl { font-size: 9px; font-weight: 600; color: var(--ink-3); margin-top: 2px; letter-spacing: 0.05em; }
+
+  .glance-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  @media (max-width: 1180px) { .glance-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 620px) { .glance-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .g-tile {
+    padding: 11px 13px; border-radius: var(--radius-md);
+    background: var(--subtle); border: 1px solid var(--line);
+    cursor: pointer; transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+  .g-tile:hover { transform: translateY(-1px); border-color: var(--line-strong); }
+  .g-title { font-size: 11px; font-weight: 600; color: var(--ink-2); }
+  .g-num { font-size: 22px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .g-meta { font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+
+  .cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+  .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (max-width: 1120px) { .cols-3 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 740px) { .cols-3, .cols-2 { grid-template-columns: 1fr; } }
+
+  .glance-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 7px 0; border-bottom: 1px solid var(--line);
+  }
+  .glance-row:last-child { border-bottom: none; }
+  .glance-main { overflow: hidden; text-overflow: ellipsis; }
+  .glance-name { font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .glance-sub { font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+  .mrow { margin-bottom: 10px; }
+  .mrow:last-child { margin-bottom: 0; }
+  .mrow-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 4px; }
+  .mrow-lbl { color: var(--ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mrow-val { color: var(--ink-2); font-variant-numeric: tabular-nums; font-weight: 600; flex-shrink: 0; }
+  .mtrack { height: 5px; background: rgba(0,0,0,0.06); border-radius: 99px; overflow: hidden; }
+  .mfill { height: 100%; border-radius: 99px; }
+
+  .kpis-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+  @media (max-width: 820px) { .kpis-4 { grid-template-columns: repeat(2, 1fr); } }
+
+  .filters { display: grid; grid-template-columns: 2.2fr 1fr 1fr 1fr auto; gap: 8px; align-items: center; }
+  @media (max-width: 900px) { .filters { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 540px) { .filters { grid-template-columns: 1fr; } }
+
+  input[type="search"], input[type="text"], input[type="number"], input[type="email"], select {
+    height: 33px; padding: 0 10px; border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm); background: var(--card); color: var(--ink);
+    font-family: var(--font); font-size: 12.5px; width: 100%;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--blue); }
+
+  .in-num {
+    width: 56px !important; height: 28px !important; padding: 0 4px !important;
+    text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; border-radius: 8px !important;
+  }
+
+  .chip {
+    appearance: none; border: 1px solid var(--line); background: var(--bg);
+    color: var(--ink-2); font-family: var(--font); font-size: 11.5px; font-weight: 500;
+    height: 27px; padding: 0 10px; border-radius: 999px; cursor: pointer;
+    transition: all 0.13s ease;
+  }
+  .chip.active { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+  .chip.red-on { background: var(--red-soft); border-color: var(--red); color: var(--red-ink); font-weight: 600; }
+
+  .bm-box {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--subtle); border: 1px solid var(--line-strong);
+    border-radius: 8px; padding: 2px 6px;
+  }
+  .bm-link { font-family: var(--mono); font-weight: 700; color: var(--blue); cursor: pointer; }
+  .bm-link:hover { text-decoration: underline; }
+  .copy-sq {
+    appearance: none; border: 1px solid var(--line-strong); background: var(--card);
+    color: var(--ink-2); border-radius: 6px; width: 20px; height: 20px;
+    padding: 0; display: inline-grid; place-items: center; cursor: pointer; font-size: 10px;
+  }
+  .copy-sq.ok { background: var(--green-soft); border-color: var(--green); color: var(--green-ink); }
+
+  .tag {
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 7px;
+    font-size: 11px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .t-red { background: var(--red-soft); color: var(--red-ink); }
+  .t-amber { background: var(--amber-soft); color: var(--amber-ink); }
+  .t-green { background: var(--green-soft); color: var(--green-ink); }
+  .t-blue { background: var(--blue-soft); color: var(--blue); }
+  .t-purple { background: var(--purple-soft); color: var(--purple-ink); }
+  .t-teal { background: var(--teal-soft); color: var(--teal-ink); }
+  .t-gray { background: rgba(0,0,0,0.055); color: var(--ink-2); }
+
+  .mono { font-family: var(--mono); }
+  .num { text-align: right !important; font-variant-numeric: tabular-nums; }
+
+  .table-wrap {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    overflow-x: auto; box-shadow: var(--shadow);
+  }
+  table { width: 100%; border-collapse: collapse; min-width: 1320px; }
+  thead th {
+    position: sticky; top: 0; background: var(--subtle);
+    border-bottom: 1px solid var(--line-strong); padding: 9px 7px;
+    text-align: left; font-size: 10.5px; font-weight: 600; color: var(--ink-2);
+    white-space: nowrap; cursor: pointer; user-select: none;
+  }
+  tbody tr { border-bottom: 1px solid var(--line); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--subtle); }
+  tbody td { padding: 7px 7px; vertical-align: middle; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: 10px; }
+  .item-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-md);
+    padding: 13px 15px; box-shadow: var(--shadow);
+  }
+
+  .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .member-card {
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-md);
+    background: var(--subtle); display: flex; flex-direction: column; gap: 6px;
+  }
+  .task-row {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-md);
+    margin-bottom: 7px; background: var(--card);
+  }
+  .task-row.done { background: var(--subtle); opacity: 0.7; }
+  .task-row.done .task-txt { text-decoration: line-through; color: var(--ink-3); }
+  .task-check { width: 19px; height: 19px; accent-color: var(--blue); cursor: pointer; flex-shrink: 0; margin-top: 2px; }
+
+  .step-btn {
+    appearance: none; border: 1px solid var(--line-strong); background: var(--subtle);
+    color: var(--ink); font-weight: 700; font-size: 13px; width: 25px; height: 28px;
+    border-radius: 7px; cursor: pointer; display: inline-grid; place-items: center; padding: 0;
+  }
+  .step-btn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+
+  .backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.34);
+    backdrop-filter: blur(8px); place-items: center; z-index: 60; padding: 16px;
+  }
+  .backdrop.open { display: grid; }
+  .modal {
+    background: var(--card); border-radius: var(--radius-xl); width: 100%; max-width: 500px;
+    padding: 20px; border: 1px solid var(--line); box-shadow: 0 24px 48px rgba(0,0,0,0.18);
+  }
+  .info-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    background: var(--subtle); border: 1px solid var(--line);
+    border-radius: var(--radius-md); padding: 10px; margin: 12px 0;
+  }
+  .info-cell .il { font-size: 10px; color: var(--ink-3); font-weight: 600; text-transform: uppercase; }
+  .info-cell .iv { font-size: 14px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  @page { size: A4 landscape; margin: 7mm; }
+  @media print {
+    body * { visibility: hidden; }
+    .print-target, .print-target * { visibility: visible; }
+    .print-target {
+      position: fixed; left: 0; top: 0; width: 100%;
+      background: #fff; color: #000; padding: 0; box-shadow: none !important;
+    }
+    .print-target .card { border: none !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
+    .no-print { display: none !important; }
+    .print-target table { min-width: 100% !important; font-size: 9px; border-collapse: collapse; }
+    .print-target thead th {
+      background: #F5F5F7 !important; color: #111 !important;
+      border: 1px solid #888 !important; padding: 3px 5px !important;
+    }
+    .print-target tbody td {
+      border: 1px solid #888 !important; padding: 2.5px 5px !important; height: 19px; line-height: 1.1;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div class="header-left">
+      <div class="brand-mark">ES03</div>
+      <h1>Control de Sección · Obramat</h1>
+      <span class="header-sub" id="topMeta">68 refs · Salud 0/100</span>
+      <span class="tag t-blue" id="importBatchBadge" style="display:none;">0 cargas</span>
+    </div>
+    <div class="header-right">
+      <select id="scopeLevel" title="Ámbito" style="width:auto; height:32px; border-radius:999px; font-size:12px; font-weight:600;" onchange="onScopeLevelChange()">
+        <option value="seccion">Toda la Sección</option>
+        <option value="pasillo">Por Pasillo</option>
+        <option value="rack">Por Rack</option>
+      </select>
+      <select id="scopeValue" style="width:auto; height:32px; border-radius:999px; font-size:12px; display:none;" onchange="renderAll()"></select>
+      <select id="seasonSel" title="Factor estacional" style="width:auto; height:32px; border-radius:999px; font-size:12px;" onchange="renderAll()">
+        <option value="0.75">Baja (×0.75)</option>
+        <option value="1" selected>Normal (×1.0)</option>
+        <option value="1.35">Campaña (×1.35)</option>
+      </select>
+      <button type="button" class="btn" id="pdaModeBtn" title="Evitar ediciones accidentales al consultar en PDA" onclick="togglePdaReadOnly()">PDA Consulta</button>
+      <button type="button" class="btn" title="Guardar respaldo completo en archivo JSON" onclick="exportBackupJSON()">Respaldo</button>
+      <label class="file-label" title="Restaurar respaldo JSON">
+        Rest. JSON
+        <input type="file" id="backupFile" accept=".json" style="display:none" onchange="importBackupJSON(event)">
+      </label>
+      <label class="file-label primary" title="Sumar uno o varios CSV / Excel">
+        + Sumar CSV/XLSX
+        <input type="file" id="solexFile" accept=".xlsx,.xls,.csv" multiple style="display:none" onchange="handleImport(event, true)">
+      </label>
+      <button type="button" class="btn" onclick="resetStore()">Restaurar</button>
+    </div>
+  </header>
+
+  <div class="nav-wrap">
+    <nav class="nav-seg" role="tablist">
+      <button type="button" class="nav-btn active" id="seg_salud" onclick="setTab('salud')">
+        1. Salud y 20/80
+      </button>
+      <button type="button" class="nav-btn" id="seg_roturas" onclick="setTab('roturas')">
+        2. Lineales y Roturas <span class="nav-pill" id="c_rot">0</span>
+      </button>
+      <button type="button" class="nav-btn" id="seg_inventario" onclick="setTab('inventario')">
+        3. Inventario y Preconteo <span class="nav-pill" id="c_inv">0</span>
+      </button>
+      <button type="button" class="nav-btn" id="seg_pedidos" onclick="setTab('pedidos')">
+        4. Pedidos y Cobertura <span class="nav-pill" id="c_ped">0</span>
+      </button>
+      <button type="button" class="nav-btn" id="seg_avs" onclick="setTab('avs')">
+        5. Gestión AVS <span class="nav-pill" id="c_avs">0</span>
+      </button>
+      <button type="button" class="nav-btn" id="seg_tareas" onclick="setTab('tareas')">
+        6. Tareas y Equipo <span class="nav-pill" id="c_tar">0/0</span>
+      </button>
+      <button type="button" class="nav-btn" id="seg_entradas" onclick="setTab('entradas')">8. Entradas Mercancía <span class="nav-pill" id="c_ent">0/0</span></button>
+      <button type="button" class="nav-btn" id="seg_ventas" onclick="setTab('ventas')">
+        7. Análisis de Ventas
+      </button>
+    </nav>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 1. SALUD DEL PASILLO / RACK / SECCIÓN Y 20/80 (DE UN VISTAZO) -->
+  <!-- ========================================================= -->
+  <section class="section active" id="view_salud">
+    <div class="exec-top">
+      <div class="health-box">
+        <div class="ring" id="heroRing">
+          <div class="ring-hole">
+            <span class="ring-num" id="heroScore">--</span>
+            <span class="ring-lbl">SALUD</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:15px; font-weight:700;" id="heroTitle">Salud de Sección</div>
+          <div style="font-size:12px; color:var(--ink-2); margin-top:2px;" id="heroSub">0% disponible</div>
+        </div>
+      </div>
+      <div class="glance-grid" id="glanceTiles"></div>
+    </div>
+
+    <div class="cols-3">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Más Vendidos · Nuestro 20/80</h2>
+          <span class="tag t-blue" id="g2080Badge">0 refs</span>
+        </div>
+        <div id="g2080List"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Roturas y Huecos Vacíos (Ubic. + BM)</h2>
+          <span class="tag t-red" id="gRotVacBadge">0</span>
+        </div>
+        <div id="gRotVacList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Descuadre · A Pedir · En AVS</h2>
+          <span class="tag t-amber" id="gAlertsBadge">0</span>
+        </div>
+        <div id="gAlertsList"></div>
+      </div>
+    </div>
+
+    <div class="cols-2">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Bajada Rápida RA01 → Lineal SMPT</h2>
+          <span class="tag t-teal" id="gBajadaBadge">0 refs</span>
+        </div>
+        <div id="gBajadaList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Salud por Rack / Ubicación</h2>
+          <span class="tag t-gray" id="rackCountBadge">0 racks</span>
+        </div>
+        <div id="rackHealthBars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 2. LINEALES, ROTURAS DE STOCK Y HUECOS VACÍOS             -->
+  <!-- ========================================================= -->
+  <section class="section" id="view_roturas">
+    <div class="card">
+      <div class="filters">
+        <input type="search" id="rotSearch" placeholder="Buscar BM, EAN, descripción o ubicación..." oninput="renderRoturas()">
+        <select id="rotRack" onchange="renderRoturas()"><option value="">Todos los racks</option></select>
+        <select id="rotProv" onchange="renderRoturas()"><option value="">Todos los proveedores</option></select>
+        <select id="rotStatus" onchange="renderRoturas()">
+          <option value="all">Todas las referencias</option>
+          <option value="crit">Roturas y Huecos Vacíos</option>
+          <option value="pedir">Con unidades a pedir</option>
+          <option value="bajada">Con RA01 para bajar</option>
+          <option value="descuadre">Descuadre Solex ≠ EWM</option>
+        </select>
+        <button type="button" class="btn" onclick="resetRotFilters()">Limpiar</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortRot('ref')">BM · Ubic. ↕</th>
+            <th onclick="sortRot('desc')">Descripción ↕</th>
+            <th class="num" onclick="sortRot('vM3')" title="Hace 3 meses">M3 ↕</th>
+            <th class="num" onclick="sortRot('vM2')" title="Hace 2 meses">M2 ↕</th>
+            <th class="num" onclick="sortRot('vM1')" title="Hace 1 mes">M1 ↕</th>
+            <th class="num" onclick="sortRot('vM')" title="Mes actual">MM ↕</th>
+            <th class="num" onclick="sortRot('medAj')" title="Media mensual">Media ↕</th>
+            <th class="num" onclick="sortRot('stockSolex')">Solex ↕</th>
+            <th class="num" onclick="sortRot('stockRA01')">RA01 ↕</th>
+            <th class="num" onclick="sortRot('pedidoCurso')">Curso ↕</th>
+            <th class="num" onclick="sortRot('cobAct')">Cob. Act. ↕</th>
+            <th class="num" onclick="sortRot('cobProjDirect')">Cob. +Ped. ↕</th>
+            <th class="num" onclick="sortRot('effPedQty')">Pedir ↕</th>
+            <th>Rotura / Vacío</th>
+            <th>Acción Requerida</th>
+          </tr>
+        </thead>
+        <tbody id="rotTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. INVENTARIO Y PRECONTEO (HOJA HORIZONTAL MINIMALISTA)   -->
+  <!-- ========================================================= -->
+  <section class="section" id="view_inventario">
+    <div class="card no-print">
+      <div class="card-head">
+        <h2 class="card-title">Inventario y Preconteo</h2>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn primary" onclick="printHorizontalPrecount()">Hoja Preconteo (Horizontal)</button>
+          <button type="button" class="btn" onclick="exportInvCSV()">CSV Completo</button>
+          <button type="button" class="btn" onclick="exportInvDiffCSV()">CSV Diferencias</button>
+          <button type="button" class="btn" onclick="clearInv()">Borrar</button>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1.6fr 1fr 1fr auto; gap:8px; align-items:end; padding:10px; border-radius:12px; background:var(--blue-soft); margin-bottom:10px;">
+        <div>
+          <span style="font-size:10.5px; font-weight:600; color:var(--blue);">Escáner BM o EAN (Enter suma)</span>
+          <input type="text" id="invScanCode" placeholder="Escanea EAN o teclea BM..." onkeydown="if(event.key==='Enter') quickScanCount()">
+        </div>
+        <div>
+          <span style="font-size:10.5px; font-weight:600; color:var(--ink-2);">Sumar SV</span>
+          <input type="number" id="invScanSv" step="1" value="1">
+        </div>
+        <div>
+          <span style="font-size:10.5px; font-weight:600; color:var(--ink-2);">Sumar RA01</span>
+          <input type="number" id="invScanRa" step="1" value="0">
+        </div>
+        <button type="button" class="btn primary" onclick="quickScanCount()">Registrar</button>
+      </div>
+      <div class="header-sub" id="invScanFeedback" style="margin-bottom:10px;">Listo para escanear o contar en pasillo.</div>
+
+      <div class="filters" style="grid-template-columns: 2fr 1fr 1fr auto;">
+        <input type="search" id="invQ" placeholder="Filtrar BM, EAN, descripción o ubicación..." oninput="renderInventario()">
+        <select id="invMode" onchange="renderInventario()">
+          <option value="all">Todas</option>
+          <option value="diff">Con diferencia</option>
+          <option value="counted">Contadas</option>
+          <option value="pending">Pendientes</option>
+        </select>
+        <select id="invLoc" onchange="renderInventario()"><option value="">Ubicaciones</option></select>
+        <span class="header-sub" id="invStats">0 contadas · 0 dif.</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 2fr 1fr auto; gap:8px; padding-top:10px; margin-top:10px; border-top:1px solid var(--line); align-items:end;">
+        <div>
+          <span style="font-size:10.5px; color:var(--ink-2);">BM manual</span>
+          <input type="text" id="invNewBm" placeholder="Ej. 10466911">
+        </div>
+        <div>
+          <span style="font-size:10.5px; color:var(--ink-2);">Descripción</span>
+          <input type="text" id="invNewDesc" placeholder="Artículo a contar...">
+        </div>
+        <div>
+          <span style="font-size:10.5px; color:var(--ink-2);">Ubicación</span>
+          <input type="text" id="invNewLoc" placeholder="SV01-08S-06">
+        </div>
+        <button type="button" class="btn primary" onclick="addManualPrecountBm()">+ Añadir BM</button>
+      </div>
+    </div>
+
+    <div id="printPrecountBox">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title" id="invDocTitle">Preconteo · ES03 (<span id="invDate"></span>)</h2>
+          <span class="tag t-gray" id="invSubTag">SV + RA01 = Total Real</span>
+        </div>
+        <div class="table-wrap" style="border:none;">
+          <table style="min-width:1040px;">
+            <thead id="invThead"></thead>
+            <tbody id="invTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 4. PEDIDOS (SMPT + SEGURIDAD + FECHA LLEGADA Y COBERTURA) -->
+  <!-- ========================================================= -->
+  <section class="section" id="view_pedidos">
+    <div class="card no-print">
+      <div class="card-head">
+        <h2 class="card-title">Cálculo de Pedidos y Cobertura</h2>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn" onclick="sortPed('desc')">Ordenar A-Z</button>
+          <button type="button" class="btn primary" onclick="exportPedidoCSV()">CSV Pedido</button>
+          <button type="button" class="btn" onclick="printPedidoPdf()">PDF</button>
+          <button type="button" class="btn" onclick="emailPedido()">Correo</button>
+        </div>
+      </div>
+
+      <div class="filters" style="grid-template-columns: 1.5fr 1fr 1fr 1fr auto; margin-bottom:10px;">
+        <input type="search" id="pedSearch" placeholder="Buscar BM, descripción o proveedor..." oninput="renderPedidos()">
+        <select id="pedProv" onchange="renderPedidos()"><option value="">Proveedores</option></select>
+        <div>
+          <span style="font-size:10.5px; color:var(--ink-2);">Días stock seguridad</span>
+          <input type="number" id="pedBuf" value="15" min="0" max="90" onchange="renderAll()">
+        </div>
+        <input type="email" id="pedMail" placeholder="Correo destino..." style="align-self:end;">
+        <button type="button" class="btn" style="align-self:end;" onclick="clearOverrides()">Reset Auto</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 2fr 1fr 1fr 1.2fr auto; gap:8px; padding-top:10px; border-top:1px solid var(--line); align-items:end;">
+        <div>
+          <span style="font-size:10.5px; color:var(--ink-2);">BM manual</span>
+          <input type="text" id="newBmRef" placeholder="Ref. BM">
+        </div>
+        <div>
+          <span style="font-size:10.5px; color:var(--ink-2);">Descripción</span>
+          <input type="text" id="newBmDesc" placeholder="Artículo...">
+        </div>
+        <div>
+          <span style="font-size:10.5px; color:var(--ink-2);">Proveedor</span>
+          <input type="text" id="newBmProv" placeholder="Proveedor">
+        </div>
+        <div>
+          <span style="font-size:10.5px; color:var(--ink-2);">Tipo pedido</span>
+          <select id="newBmType">
+            <option value="Reposición">Reposición</option>
+            <option value="Cabecera">Cabecera</option>
+            <option value="Acción comercial">Acción comercial</option>
+            <option value="Pedido cliente">Pedido cliente</option>
+          </select>
+        </div>
+        <div>
+          <span style="font-size:10.5px; color:var(--ink-2);">Cantidad</span>
+          <input type="number" id="newBmQty" min="1" value="10">
+        </div>
+        <button type="button" class="btn primary" onclick="addManualBm()">+ Añadir</button>
+      </div>
+    </div>
+
+    <div id="printPedidoBox">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Propuesta de Pedido · ES03 (<span id="pedDate"></span>)</h2>
+          <span class="tag t-blue" id="pedSummary">0 refs · 0 uds</span>
+        </div>
+        <div class="table-wrap" style="border:none;">
+          <table style="min-width:1240px;">
+            <thead>
+              <tr>
+                <th onclick="sortPed('ref')">BM ↕</th>
+                <th onclick="sortPed('desc')">Descripción · Proveedor ↕</th>
+                <th onclick="sortPed('orderType')">Tipo ↕</th>
+                <th class="num" onclick="sortPed('smptEff')">SMPT ↕</th>
+                <th class="num" onclick="sortPed('stockSeg')">Seguridad ↕</th>
+                <th class="num" onclick="sortPed('stockSolex')">Solex ↕</th>
+                <th class="num" onclick="sortPed('pedidoCurso')">Curso ↕</th>
+                <th class="num" onclick="sortPed('sugQty')">Sugerido ↕</th>
+                <th class="num" onclick="sortPed('effPedQty')">Pedir ↕</th>
+                <th onclick="sortPed('leadTime')">Recepción Est. ↕</th>
+                <th class="num" onclick="sortPed('cobAct')">Cob. Act. ↕</th>
+                <th class="num" onclick="sortPed('cobProjDirect')">Cob. +Ped. ↕</th>
+              </tr>
+            </thead>
+            <tbody id="pedTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 5. GESTIÓN AVS                                            -->
+  <!-- ========================================================= -->
+  <section class="section" id="view_avs">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Artículos en Vía de Supresión (AVS)</h2>
+        <button type="button" class="btn primary" onclick="exportAvsCSV()">CSV AVS</button>
+      </div>
+      <div id="avsContent"></div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 6. TAREAS DIARIAS POR RACK, TURNO Y ROLES DE EQUIPO       -->
+  <!-- ========================================================= -->
+  <section class="section" id="view_tareas">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Roles y Turnos del Equipo</h2>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn" onclick="printShiftHandover()">Traspaso Turno (PDF/Imp.)</button>
+          <button type="button" class="btn" onclick="resetTeamRoles()">Restaurar roles</button>
+        </div>
+      </div>
+      <div class="team-grid" id="teamRolesGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Checklist Diario por Rack · <span id="tasksDate"></span></h2>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="tag t-green" id="tasksProgressTag">0 / 0 (0%)</span>
+          <button type="button" class="btn" onclick="resetDailyTasks()">Reiniciar checks</button>
+        </div>
+      </div>
+      <div class="mtrack" style="height:6px; margin-bottom:12px;"><div class="mfill" id="tasksProgressBar" style="width:0%; background:#28CD41;"></div></div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr 1fr 2fr auto; gap:8px; align-items:center;">
+        <select id="newTaskShift">
+          <option value="Turno Mañana">Turno Mañana</option>
+          <option value="Turno Partido">Turno Partido</option>
+          <option value="Turno Tarde">Turno Tarde</option>
+        </select>
+        <select id="newTaskRack"></select>
+        <select id="newTaskPerson"></select>
+        <input type="text" id="newTaskText" placeholder="Nueva tarea en rack...">
+        <button type="button" class="btn primary" onclick="addCustomTask()">+ Asignar</button>
+      </div>
+    </div>
+
+    <div id="printHandoverBox">
+      <div class="cols-3" id="tasksColumns"></div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 7. ANÁLISIS DE VENTAS                                     -->
+  <!-- ========================================================= -->
+  <section class="section" id="view_ventas">
+    <div class="kpis-4" id="ventasKpis"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Análisis de Ventas y Acción por Producto</h2>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <select id="ventasActionFilter" onchange="renderVentas()" style="width:auto; height:30px; font-size:11.5px;">
+            <option value="all">Todas las acciones</option>
+            <option value="potenciar">Potenciar (Alta venta / crecimiento)</option>
+            <option value="recuperar">Recuperar (Caída de ventas)</option>
+            <option value="dinamizar">Dinamizar (Baja rotación)</option>
+            <option value="liquidar">Liquidar / Auditar (Parados / AVS)</option>
+          </select>
+          <button type="button" class="btn primary" onclick="exportVentasPlanCSV()">CSV Plan Ventas</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="border:none;">
+        <table style="min-width:1180px;">
+          <thead>
+            <tr>
+              <th>BM</th>
+              <th>Descripción · Rack</th>
+              <th class="num">M3</th>
+              <th class="num">M2</th>
+              <th class="num">M1</th>
+              <th class="num">MM</th>
+              <th class="num">Media</th>
+              <th class="num">Solex</th>
+              <th>Diagnóstico</th>
+              <th>Acción Recomendada</th>
+              <th>Nota</th>
+            </tr>
+          </thead>
+          <tbody id="ventasTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+  <!-- ========================================================= -->
+  <!-- 8. ENTRADAS DE MERCANCÍA (CSV / JPG / CHECKLIST REALIZADO) -->
+  <!-- ========================================================= -->
+  <section class="section" id="view_entradas">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">Entradas de Mercancía · Checklist de Tareas Realizadas</h2>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <label class="file-label primary" title="Subir archivo CSV de entradas de mercancía">
+            + Subir CSV Entradas
+            <input type="file" id="entCsvFile" accept=".csv,.xlsx,.xls" style="display:none" onchange="handleEntradasCsvUpload(event)">
+          </label>
+          <label class="file-label" title="Subir captura JPG/PNG del listado de entradas">
+            + Subir JPG / Foto
+            <input type="file" id="entImgFile" accept="image/*" style="display:none" onchange="handleEntradasImageUpload(event)">
+          </label>
+          <button type="button" class="btn" onclick="exportEntradasCSV()">Exportar CSV</button>
+          <button type="button" class="btn" onclick="resetEntradasChecklist()">Desmarcar todo</button>
+        </div>
+      </div>
+
+      <div class="mtrack" style="height:6px; margin-bottom:10px;"><div class="mfill" id="entProgressBar" style="width:0%; background:#28CD41;"></div></div>
+
+      <div class="filters" style="grid-template-columns: 2fr 1fr 1fr 1fr auto;">
+        <input type="search" id="entSearch" placeholder="Buscar nº pedido, proveedor, expedición o agencia..." oninput="renderEntradas()">
+        <select id="entFilter" onchange="renderEntradas()">
+          <option value="all">Todas las entradas</option>
+          <option value="pending">Pendientes de realizar</option>
+          <option value="done">Realizadas (Check)</option>
+          <option value="Litigio">Incidencia: Litigio</option>
+          <option value="Falta mercancía">Incidencia: Falta mercancía</option>
+          <option value="No controlado">Incidencia: No controlado</option>
+          <option value="ruptura">Con Ruptura (S)</option>
+          <option value="urgente">Urgentes (S)</option>
+        </select>
+        <select id="entAgencia" onchange="renderEntradas()"><option value="">Todas las agencias</option></select>
+        <span class="header-sub" id="entStats">0/0 realizadas · 0 Paq · 0 Pal</span>
+        <button type="button" class="btn" onclick="resetEntradasFilters()">Limpiar</button>
+      </div>
+
+      <div id="entImgPreviewBox" style="display:none; margin-top:12px; padding:10px; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--subtle);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span style="font-size:11.5px; font-weight:600;" id="entImgCaption">Captura cargada</span>
+          <button type="button" class="btn" style="height:24px; font-size:11px;" onclick="closeEntImgPreview()">Ocultar imagen</button>
+        </div>
+        <img id="entImgPreview" alt="Captura de entradas de mercancía" style="max-width:100%; max-height:260px; border-radius:8px; display:block; border:1px solid var(--line-strong);">
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:68px;" onclick="sortEnt('checked')">Hecho ↕</th>
+            <th onclick="sortEnt('almacen')">Alm. · Sec · T ↕</th>
+            <th onclick="sortEnt('pedido')">Nº Pedido ↕</th>
+            <th onclick="sortEnt('urgente')">Urg. ↕</th>
+            <th onclick="sortEnt('ruptura')">Rot. ↕</th>
+            <th onclick="sortEnt('proveedor')">Proveedor ↕</th>
+            <th onclick="sortEnt('ejecucionPedido')">Ejec. Pedido ↕</th>
+            <th onclick="sortEnt('previstoEntrega')">Prev. Entrega ↕</th>
+            <th onclick="sortEnt('fechaPlanificada')">Planificada ↕</th>
+            <th onclick="sortEnt('expedicion')">Nº Expedición ↕</th>
+            <th onclick="sortEnt('agencia')">Agencia ↕</th>
+            <th class="num" onclick="sortEnt('paq')">Paq ↕</th>
+            <th class="num" onclick="sortEnt('pal')">Pal ↕</th>
+            <th onclick="sortEnt('estadoEntrada')">Estado / Incidencia ↕</th>
+            <th onclick="sortEnt('responsableSistema')">Repuesto / Volcado por ↕</th>
+            <th>Observación / Realizado</th>
+          </tr>
+        </thead>
+        <tbody id="entTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+<!-- Modal Ficha BM -->
+<div class="backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div class="bm-box">
+        <span class="mono" style="font-weight:700; font-size:14px;" id="mBmTag">00000000</span>
+        <button type="button" class="copy-sq" onclick="copyTextValue(document.getElementById('mBmTag').textContent, this)">⧉</button>
+      </div>
+      <span class="tag t-gray mono" id="mLocTag">RACK</span>
+    </div>
+    <div style="font-size:15px; font-weight:700; margin-top:8px;" id="mDesc">Artículo</div>
+    <div class="header-sub" id="mProv">Proveedor</div>
+
+    <div class="info-grid">
+      <div class="info-cell"><div class="il">Stock Solex</div><div class="iv" id="mSolex">0</div></div>
+      <div class="info-cell"><div class="il">EWM / RA01</div><div class="iv" id="mEwmRa">0 / 0</div></div>
+      <div class="info-cell"><div class="il">Recepción Est.</div><div class="iv" style="color:var(--blue)" id="mRecEst">—</div></div>
+      <div class="info-cell"><div class="il">M3 / M2 / M1</div><div class="iv" id="mSalesHist">0/0/0</div></div>
+      <div class="info-cell"><div class="il">MM Actual</div><div class="iv" style="color:var(--blue)" id="mMmVal">0</div></div>
+      <div class="info-cell"><div class="il">Cobertura</div><div class="iv" id="mCobVal">0d</div></div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div>
+        <span style="font-size:11px; color:var(--ink-2);">SMPT Mínimo Lineal</span>
+        <input type="number" id="mSmpt" min="0">
+      </div>
+      <div>
+        <span style="font-size:11px; color:var(--ink-2);">Exposición</span>
+        <select id="mZone">
+          <option value="lineal">Lineal</option>
+          <option value="cabecera">Cabecera</option>
+          <option value="display">Display</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:6px; justify-content:flex-end; margin-top:14px;">
+      <button type="button" class="btn" onclick="closeModal()">Cerrar</button>
+      <button type="button" class="btn primary" onclick="saveModal()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script id="solex-json" type="application/json">[{"id":"obr_0_10138212","seccion":"ES03","ref":"10138212","ean":"8423828033982","desc":"TUBO PLANO RECTAN 90X180MM 1.5M","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":9.0,"ubicacion":"SV01-08S-06","stockEWM":0.0,"stockRA01":9.0,"vM3":5.0,"vM2":10.0,"vM1":16.0,"vM":8.0,"vMA1":12.0,"pedidoCurso":18.0,"proxPedido":"1761601500","qtsProxPedido":18.0,"fechaEntrega":"24.02.2026","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":9.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_1_25031281","seccion":"ES03","ref":"25031281","ean":"8423828033142","desc":"TUBO RECTAN PLEGABLE 75X150MM 1.5M","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":23.0,"ubicacion":"SV01-08S-06","stockEWM":19.0,"stockRA01":4.0,"vM3":48.0,"vM2":33.0,"vM1":28.0,"vM":17.0,"vMA1":34.0,"pedidoCurso":18.0,"proxPedido":"1804499075","qtsProxPedido":18.0,"fechaEntrega":"24.02.2026","ultimaRecepcion":"29.12.2025","qtsUltimoPedido":45.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_2_10443776","seccion":"ES03","ref":"10443776","ean":"8423828033128","desc":"TUBO RECTAN PLEGABLE 55X110MM 1,5M","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":57.0,"ubicacion":"SV01-08S-06","stockEWM":57.0,"stockRA01":0.0,"vM3":71.0,"vM2":66.0,"vM1":58.0,"vM":25.0,"vMA1":68.0,"pedidoCurso":36.0,"proxPedido":"1804477917","qtsProxPedido":24.0,"fechaEntrega":"17.02.2026","ultimaRecepcion":"13.01.2026","qtsUltimoPedido":12.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_3_10138226","seccion":"ES03","ref":"10138226","ean":"8423828032060","desc":"TUBO RED Ø150MM 1.5M","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":26.0,"ubicacion":"SV01-08S-06","stockEWM":14.0,"stockRA01":12.0,"vM3":21.0,"vM2":22.0,"vM1":26.0,"vM":8.0,"vMA1":12.0,"pedidoCurso":12.0,"proxPedido":"1804477917","qtsProxPedido":6.0,"fechaEntrega":"17.02.2026","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":12.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_4_10137876","seccion":"ES03","ref":"10137876","ean":"8423828031117","desc":"TUBO RED Ø120MM 1.5M","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":34.0,"ubicacion":"SV01-08S-06","stockEWM":3.0,"stockRA01":31.0,"vM3":49.0,"vM2":50.0,"vM1":46.0,"vM":19.0,"vMA1":40.0,"pedidoCurso":16.0,"proxPedido":"1804477917","qtsProxPedido":8.0,"fechaEntrega":"17.02.2026","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":16.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_5_10443580","seccion":"ES03","ref":"10443580","ean":"8423828030691","desc":"TUBO RED Ø100MM 1.5M","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":31.0,"ubicacion":"SV01-08S-06","stockEWM":15.0,"stockRA01":16.0,"vM3":64.0,"vM2":64.0,"vM1":100.0,"vM":18.0,"vMA1":69.0,"pedidoCurso":40.0,"proxPedido":"1804477917","qtsProxPedido":40.0,"fechaEntrega":"17.02.2026","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":16.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_6_10443706","seccion":"ES03","ref":"10443706","ean":"8423828083642","desc":"ABRAZADERA RECTAN 55X110MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":85.0,"ubicacion":"SV01-08S-06","stockEWM":85.0,"stockRA01":0.0,"vM3":49.0,"vM2":35.0,"vM1":32.0,"vM":12.0,"vMA1":40.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"08.01.2026","qtsUltimoPedido":50.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_7_10443664","seccion":"ES03","ref":"10443664","ean":"8423828030547","desc":"REMATE PARED RECTAN 55X110MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":43.0,"ubicacion":"SV01-08S-06","stockEWM":43.0,"stockRA01":0.0,"vM3":5.0,"vM2":6.0,"vM1":1.0,"vM":0.0,"vMA1":5.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"10.06.2025","qtsUltimoPedido":50.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_8_10443762","seccion":"ES03","ref":"10443762","ean":"8423828035375","desc":"CODO FLEX RECTAN 55X110MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":15.0,"ubicacion":"SV01-08S-06","stockEWM":15.0,"stockRA01":0.0,"vM3":6.0,"vM2":5.0,"vM1":0.0,"vM":1.0,"vMA1":14.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"29.12.2025","qtsUltimoPedido":10.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_9_10443636","seccion":"ES03","ref":"10443636","ean":"8423828030530","desc":"CODO RECTAN HORIZ 90º 55X110MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":39.0,"ubicacion":"SV01-08S-06","stockEWM":39.0,"stockRA01":0.0,"vM3":25.0,"vM2":18.0,"vM1":18.0,"vM":5.0,"vMA1":8.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"29.12.2025","qtsUltimoPedido":30.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_10_10443622","seccion":"ES03","ref":"10443622","ean":"8423828030523","desc":"CODO RECTAN VERTI 90º 55X110MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":48.0,"ubicacion":"SV01-08S-06","stockEWM":48.0,"stockRA01":0.0,"vM3":24.0,"vM2":40.0,"vM1":11.0,"vM":-2.0,"vMA1":41.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"13.01.2026","qtsUltimoPedido":24.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_11_10443734","seccion":"ES03","ref":"10443734","ean":"8423828030622","desc":"CODO RECTAN HORIZ 45º 55X110MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":27.0,"ubicacion":"SV01-08S-06","stockEWM":27.0,"stockRA01":0.0,"vM3":4.0,"vM2":8.0,"vM1":4.0,"vM":0.0,"vMA1":4.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"09.12.2025","qtsUltimoPedido":24.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_12_10443594","seccion":"ES03","ref":"10443594","ean":"8423828030486","desc":"EMPALME RECTAN 55X110MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":109.0,"ubicacion":"SV01-08S-06","stockEWM":109.0,"stockRA01":0.0,"vM3":35.0,"vM2":20.0,"vM1":23.0,"vM":10.0,"vMA1":40.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"13.01.2026","qtsUltimoPedido":72.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_13_10443692","seccion":"ES03","ref":"10443692","ean":"8423828030561","desc":"VENTANILLA SALIDA MIXTA 55X110MM/Ø100MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":24.0,"ubicacion":"SV01-08S-06","stockEWM":24.0,"stockRA01":0.0,"vM3":71.0,"vM2":35.0,"vM1":46.0,"vM":23.0,"vMA1":51.0,"pedidoCurso":24.0,"proxPedido":"1804477917","qtsProxPedido":24.0,"fechaEntrega":"17.02.2026","ultimaRecepcion":"29.12.2025","qtsUltimoPedido":72.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_14_10443650","seccion":"ES03","ref":"10443650","ean":"8423828030554","desc":"REMATE PARED MIXTO 55X110MM/Ø100MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":30.0,"ubicacion":"SV01-08S-06","stockEWM":30.0,"stockRA01":0.0,"vM3":25.0,"vM2":9.0,"vM1":7.0,"vM":2.0,"vMA1":7.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"20.11.2025","qtsUltimoPedido":48.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_15_10443643","seccion":"ES03","ref":"10443643","ean":"8423828030516","desc":"CODO MIXTO 90º Ø100MM A 55X110MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":30.0,"ubicacion":"SV01-08S-06","stockEWM":30.0,"stockRA01":0.0,"vM3":31.0,"vM2":35.0,"vM1":34.0,"vM":7.0,"vMA1":36.0,"pedidoCurso":18.0,"proxPedido":"1804477917","qtsProxPedido":18.0,"fechaEntrega":"17.02.2026","ultimaRecepcion":"03.02.2026","qtsUltimoPedido":18.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_16_10443615","seccion":"ES03","ref":"10443615","ean":"8423828030509","desc":"EMPALME MIXTO Ø100MM A 55X110MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":20.0,"ubicacion":"SV01-08S-06","stockEWM":8.0,"stockRA01":12.0,"vM3":23.0,"vM2":18.0,"vM1":28.0,"vM":3.0,"vMA1":12.0,"pedidoCurso":12.0,"proxPedido":"1804477917","qtsProxPedido":12.0,"fechaEntrega":"17.02.2026","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":12.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_17_10443713","seccion":"ES03","ref":"10443713","ean":"8423828030813","desc":"ABRAZADERA RED Ø100MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":53.0,"ubicacion":"SV01-08S-06","stockEWM":53.0,"stockRA01":0.0,"vM3":42.0,"vM2":24.0,"vM1":33.0,"vM":5.0,"vMA1":32.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"29.12.2025","qtsUltimoPedido":50.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_18_25031257","seccion":"ES03","ref":"25031257","ean":"8423828035382","desc":"VALVULA ANTIRETORNO Ø100MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":10.0,"ubicacion":"SV01-08S-06","stockEWM":10.0,"stockRA01":0.0,"vM3":11.0,"vM2":16.0,"vM1":12.0,"vM":10.0,"vMA1":5.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"03.02.2026","qtsUltimoPedido":12.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_19_10443685","seccion":"ES03","ref":"10443685","ean":"8423828030776","desc":"REMATE PARED RED Ø100MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":57.0,"ubicacion":"SV01-08S-06","stockEWM":57.0,"stockRA01":0.0,"vM3":22.0,"vM2":13.0,"vM1":18.0,"vM":7.0,"vMA1":9.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"29.12.2025","qtsUltimoPedido":50.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_20_10443755","seccion":"ES03","ref":"10443755","ean":"8423828035368","desc":"CODO FLEX RED Ø100MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":9.0,"ubicacion":"SV01-08S-06","stockEWM":9.0,"stockRA01":0.0,"vM3":12.0,"vM2":15.0,"vM1":25.0,"vM":1.0,"vMA1":12.0,"pedidoCurso":10.0,"proxPedido":"1804477917","qtsProxPedido":10.0,"fechaEntrega":"17.02.2026","ultimaRecepcion":"03.02.2026","qtsUltimoPedido":10.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_21_10443741","seccion":"ES03","ref":"10443741","ean":"8423828033722","desc":"CODO RED 45º Ø100MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":14.0,"ubicacion":"SV01-08S-06","stockEWM":14.0,"stockRA01":0.0,"vM3":17.0,"vM2":10.0,"vM1":13.0,"vM":7.0,"vMA1":13.0,"pedidoCurso":12.0,"proxPedido":"1804477917","qtsProxPedido":12.0,"fechaEntrega":"17.02.2026","ultimaRecepcion":"29.12.2025","qtsUltimoPedido":24.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_22_10443601","seccion":"ES03","ref":"10443601","ean":"8423828030714","desc":"EMPALME RED Ø100MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":24.0,"ubicacion":"SV01-08S-06","stockEWM":24.0,"stockRA01":0.0,"vM3":34.0,"vM2":33.0,"vM1":67.0,"vM":11.0,"vMA1":25.0,"pedidoCurso":45.0,"proxPedido":"1804477917","qtsProxPedido":45.0,"fechaEntrega":"17.02.2026","ultimaRecepcion":"15.12.2025","qtsUltimoPedido":90.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_23_10137890","seccion":"ES03","ref":"10137890","ean":"8423828031131","desc":"EMPALME RED Ø120MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":26.0,"ubicacion":"SV01-08S-06","stockEWM":0.0,"stockRA01":26.0,"vM3":26.0,"vM2":23.0,"vM1":29.0,"vM":16.0,"vMA1":33.0,"pedidoCurso":52.0,"proxPedido":"1761601500","qtsProxPedido":52.0,"fechaEntrega":"24.02.2026","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":26.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_24_10138142","seccion":"ES03","ref":"10138142","ean":"8423828034095","desc":"CODO RED 45º Ø120MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":10.0,"ubicacion":"SV01-08S-06","stockEWM":10.0,"stockRA01":0.0,"vM3":4.0,"vM2":12.0,"vM1":12.0,"vM":3.0,"vMA1":5.0,"pedidoCurso":24.0,"proxPedido":"1761601500","qtsProxPedido":24.0,"fechaEntrega":"24.02.2026","ultimaRecepcion":"21.01.2026","qtsUltimoPedido":6.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_25_10138121","seccion":"ES03","ref":"10138121","ean":"8423828031278","desc":"CODO RED 90º Ø120MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":31.0,"ubicacion":"SV01-08S-06","stockEWM":25.0,"stockRA01":6.0,"vM3":30.0,"vM2":17.0,"vM1":29.0,"vM":3.0,"vMA1":25.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":6.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_26_10138156","seccion":"ES03","ref":"10138156","ean":"8423828033937","desc":"CODO FLEX RED Ø120MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":13.0,"ubicacion":"SV01-08S-06","stockEWM":7.0,"stockRA01":6.0,"vM3":7.0,"vM2":6.0,"vM1":5.0,"vM":0.0,"vMA1":10.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":6.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_27_10138044","seccion":"ES03","ref":"10138044","ean":"8423828033876","desc":"REMATE PARED RED Ø120MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":43.0,"ubicacion":"SV01-08S-06","stockEWM":43.0,"stockRA01":0.0,"vM3":21.0,"vM2":17.0,"vM1":8.0,"vM":8.0,"vMA1":9.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"09.12.2025","qtsUltimoPedido":50.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_28_25031282","seccion":"ES03","ref":"25031282","ean":"8423828035399","desc":"VALVULA ANTIRETORNO Ø120MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":4.0,"ubicacion":"SV01-08S-06","stockEWM":4.0,"stockRA01":0.0,"vM3":8.0,"vM2":14.0,"vM1":10.0,"vM":7.0,"vMA1":6.0,"pedidoCurso":5.0,"proxPedido":"1804499075","qtsProxPedido":5.0,"fechaEntrega":"24.02.2026","ultimaRecepcion":"21.01.2026","qtsUltimoPedido":10.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_29_10138485","seccion":"ES03","ref":"10138485","ean":"8423828031254","desc":"ABRAZADERA RED Ø120MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":67.0,"ubicacion":"SV01-08S-06","stockEWM":17.0,"stockRA01":50.0,"vM3":18.0,"vM2":26.0,"vM1":20.0,"vM":2.0,"vMA1":10.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":50.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_30_10137911","seccion":"ES03","ref":"10137911","ean":"8423828031148","desc":"EMPALME MIXTO Ø120MM A 75X150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":13.0,"ubicacion":"SV01-08S-06","stockEWM":7.0,"stockRA01":6.0,"vM3":16.0,"vM2":15.0,"vM1":15.0,"vM":6.0,"vMA1":12.0,"pedidoCurso":18.0,"proxPedido":"1761601500","qtsProxPedido":18.0,"fechaEntrega":"24.02.2026","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":6.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_31_10138016","seccion":"ES03","ref":"10138016","ean":"8423828031155","desc":"CODO MIXTO 90º Ø120MM A 75X150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":23.0,"ubicacion":"SV01-08S-06","stockEWM":17.0,"stockRA01":6.0,"vM3":35.0,"vM2":23.0,"vM1":18.0,"vM":8.0,"vMA1":16.0,"pedidoCurso":18.0,"proxPedido":"1761601500","qtsProxPedido":18.0,"fechaEntrega":"24.02.2026","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":6.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_32_10137883","seccion":"ES03","ref":"10137883","ean":"8423828031124","desc":"EMPALME RECTAN 75X150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":19.0,"ubicacion":"SV01-08S-06","stockEWM":14.0,"stockRA01":5.0,"vM3":19.0,"vM2":20.0,"vM1":18.0,"vM":12.0,"vMA1":18.0,"pedidoCurso":24.0,"proxPedido":"1804499075","qtsProxPedido":24.0,"fechaEntrega":"24.02.2026","ultimaRecepcion":"08.01.2026","qtsUltimoPedido":24.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_33_10138135","seccion":"ES03","ref":"10138135","ean":"8423828032671","desc":"CODO RECTAN HORIZ 45º 75X150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":16.0,"ubicacion":"SV01-08S-06","stockEWM":16.0,"stockRA01":0.0,"vM3":7.0,"vM2":7.0,"vM1":0.0,"vM":0.0,"vMA1":2.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"08.01.2026","qtsUltimoPedido":6.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_34_10137925","seccion":"ES03","ref":"10137925","ean":"8423828031162","desc":"CODO RECTAN VERTI 90º 75X150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":9.0,"ubicacion":"SV01-08S-06","stockEWM":9.0,"stockRA01":0.0,"vM3":9.0,"vM2":8.0,"vM1":5.0,"vM":3.0,"vMA1":12.0,"pedidoCurso":9.0,"proxPedido":"1804499075","qtsProxPedido":9.0,"fechaEntrega":"24.02.2026","ultimaRecepcion":"29.12.2025","qtsUltimoPedido":18.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_35_10137953","seccion":"ES03","ref":"10137953","ean":"8423828031179","desc":"CODO RECTAN HORIZ 90º 75X150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":24.0,"ubicacion":"SV01-08S-06","stockEWM":24.0,"stockRA01":0.0,"vM3":11.0,"vM2":8.0,"vM1":5.0,"vM":3.0,"vMA1":8.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"13.01.2026","qtsUltimoPedido":10.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_36_10138163","seccion":"ES03","ref":"10138163","ean":"8423828033913","desc":"CODO FLEX RECTAN 75X150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":10.0,"ubicacion":"SV01-08S-06","stockEWM":10.0,"stockRA01":0.0,"vM3":0.0,"vM2":1.0,"vM1":1.0,"vM":2.0,"vMA1":3.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"29.12.2025","qtsUltimoPedido":6.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_37_10138030","seccion":"ES03","ref":"10138030","ean":"8423828031186","desc":"REMATE PARED RECTAN 75X150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":46.0,"ubicacion":"SV01-08S-06","stockEWM":46.0,"stockRA01":0.0,"vM3":0.0,"vM2":4.0,"vM1":1.0,"vM":1.0,"vMA1":5.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"18.11.2025","qtsUltimoPedido":50.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_38_10138072","seccion":"ES03","ref":"10138072","ean":"8423828031209","desc":"VENTANILLA SALIDA EXT RECTAN 75X150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":31.0,"ubicacion":"SV01-08S-06","stockEWM":31.0,"stockRA01":0.0,"vM3":18.0,"vM2":11.0,"vM1":9.0,"vM":5.0,"vMA1":7.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"29.12.2025","qtsUltimoPedido":40.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_39_25026221","seccion":"ES03","ref":"25026221","ean":"8423828099148","desc":"ABRAZADERA RECTAN 75X150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":33.0,"ubicacion":"SV01-08S-06","stockEWM":25.0,"stockRA01":8.0,"vM3":18.0,"vM2":1.0,"vM1":10.0,"vM":8.0,"vMA1":16.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"29.12.2025","qtsUltimoPedido":50.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_40_25032666","seccion":"ES03","ref":"25032666","ean":"8423828081921","desc":"ADAPTADOR Ø200MM - Ø150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":18.0,"ubicacion":"SV01-08S-06","stockEWM":18.0,"stockRA01":0.0,"vM3":6.0,"vM2":4.0,"vM1":5.0,"vM":0.0,"vMA1":12.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"08.01.2026","qtsUltimoPedido":12.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_41_10138310","seccion":"ES03","ref":"10138310","ean":"8423828031995","desc":"VENTANILLA SALIDA EXT RECTAN 90X180MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":4.0,"ubicacion":"SV01-08S-06","stockEWM":4.0,"stockRA01":0.0,"vM3":7.0,"vM2":11.0,"vM1":4.0,"vM":9.0,"vMA1":9.0,"pedidoCurso":8.0,"proxPedido":"1804499075","qtsProxPedido":8.0,"fechaEntrega":"24.02.2026","ultimaRecepcion":"21.01.2026","qtsUltimoPedido":8.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_42_10138303","seccion":"ES03","ref":"10138303","ean":"8423828081211","desc":"REMATE PARED RECTAN 90X180MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":66.0,"ubicacion":"SV01-08S-06","stockEWM":66.0,"stockRA01":0.0,"vM3":1.0,"vM2":0.0,"vM1":1.0,"vM":0.0,"vMA1":3.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"29.12.2025","qtsUltimoPedido":50.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_43_10138366","seccion":"ES03","ref":"10138366","ean":"8423828034217","desc":"CODO FLEX RECTAN 90 X 180MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":16.0,"ubicacion":"SV01-08S-06","stockEWM":16.0,"stockRA01":0.0,"vM3":0.0,"vM2":0.0,"vM1":0.0,"vM":1.0,"vMA1":2.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"09.12.2025","qtsUltimoPedido":4.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_44_10138275","seccion":"ES03","ref":"10138275","ean":"8423828033777","desc":"CODO RECTAN HORIZ 90º 90X180MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":9.0,"ubicacion":"SV01-08S-06","stockEWM":9.0,"stockRA01":0.0,"vM3":0.0,"vM2":1.0,"vM1":3.0,"vM":0.0,"vMA1":1.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"09.09.2025","qtsUltimoPedido":4.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_45_10138261","seccion":"ES03","ref":"10138261","ean":"8423828032091","desc":"CODO RECTAN VERTI 90º 90X180MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":5.0,"ubicacion":"SV01-08S-06","stockEWM":5.0,"stockRA01":0.0,"vM3":1.0,"vM2":4.0,"vM1":2.0,"vM":4.0,"vMA1":6.0,"pedidoCurso":5.0,"proxPedido":"1804477917","qtsProxPedido":5.0,"fechaEntrega":"17.02.2026","ultimaRecepcion":"26.08.2025","qtsUltimoPedido":5.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_46_25031266","seccion":"ES03","ref":"25031266","ean":"8423828081181","desc":"CODO RECTAN HORIZ 45º 90X180MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":15.0,"ubicacion":"SV01-08S-06","stockEWM":15.0,"stockRA01":0.0,"vM3":0.0,"vM2":0.0,"vM1":0.0,"vM":1.0,"vMA1":5.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"07.10.2025","qtsUltimoPedido":4.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_47_10138233","seccion":"ES03","ref":"10138233","ean":"8423828035658","desc":"EMPALME RECTAN 90X180MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":18.0,"ubicacion":"SV01-08S-06","stockEWM":8.0,"stockRA01":10.0,"vM3":2.0,"vM2":6.0,"vM1":7.0,"vM":5.0,"vMA1":5.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":10.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_48_25026214","seccion":"ES03","ref":"25026214","ean":"8423828099155","desc":"ABRAZADERA RED Ø150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":27.0,"ubicacion":"SV01-08S-06","stockEWM":27.0,"stockRA01":0.0,"vM3":7.0,"vM2":8.0,"vM1":13.0,"vM":0.0,"vMA1":12.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"21.10.2025","qtsUltimoPedido":50.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_49_10138282","seccion":"ES03","ref":"10138282","ean":"8423828032084","desc":"CODO MIXTO VERTI 90º Ø150MM A 90X180MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":11.0,"ubicacion":"SV01-08S-06","stockEWM":7.0,"stockRA01":4.0,"vM3":10.0,"vM2":7.0,"vM1":11.0,"vM":3.0,"vMA1":8.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":4.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_50_10138254","seccion":"ES03","ref":"10138254","ean":"8423828032039","desc":"EMPALME MIXTO Ø150MM A 90X180MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":10.0,"ubicacion":"SV01-08S-06","stockEWM":10.0,"stockRA01":0.0,"vM3":1.0,"vM2":6.0,"vM1":7.0,"vM":-1.0,"vMA1":3.0,"pedidoCurso":12.0,"proxPedido":"1761601500","qtsProxPedido":12.0,"fechaEntrega":"24.02.2026","ultimaRecepcion":"03.02.2026","qtsUltimoPedido":4.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_51_10138296","seccion":"ES03","ref":"10138296","ean":"8423828082058","desc":"REMATE PARED RED Ø150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":56.0,"ubicacion":"SV01-08S-06","stockEWM":56.0,"stockRA01":0.0,"vM3":3.0,"vM2":8.0,"vM1":2.0,"vM":1.0,"vMA1":2.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"29.12.2025","qtsUltimoPedido":50.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_52_10138380","seccion":"ES03","ref":"10138380","ean":"8423828081143","desc":"VALVULA ANTIRETORNO Ø150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":21.0,"ubicacion":"SV01-08S-06","stockEWM":21.0,"stockRA01":0.0,"vM3":3.0,"vM2":5.0,"vM1":4.0,"vM":0.0,"vMA1":5.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"08.01.2026","qtsUltimoPedido":12.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_53_10138352","seccion":"ES03","ref":"10138352","ean":"8423828032794","desc":"CODO FLEX RED Ø150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":20.0,"ubicacion":"SV01-08S-06","stockEWM":14.0,"stockRA01":6.0,"vM3":5.0,"vM2":6.0,"vM1":3.0,"vM":0.0,"vMA1":2.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":6.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_54_10138345","seccion":"ES03","ref":"10138345","ean":"8423828034101","desc":"CODO RED 90º Ø150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":0.0,"ubicacion":"SV01-08S-06","stockEWM":0.0,"stockRA01":0.0,"vM3":9.0,"vM2":21.0,"vM1":23.0,"vM":6.0,"vMA1":8.0,"pedidoCurso":8.0,"proxPedido":"1804499075","qtsProxPedido":8.0,"fechaEntrega":"24.02.2026","ultimaRecepcion":"15.12.2025","qtsUltimoPedido":32.0,"causaRuptura":"|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_55_10138240","seccion":"ES03","ref":"10138240","ean":"8423828032077","desc":"EMPALME RED Ø150MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":25.0,"ubicacion":"SV01-08S-06","stockEWM":13.0,"stockRA01":12.0,"vM3":16.0,"vM2":18.0,"vM1":20.0,"vM":5.0,"vMA1":12.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":12.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_56_25032680","seccion":"ES03","ref":"25032680","ean":"8423828081754","desc":"ADAPTADOR Ø150MM - Ø120MM - Ø100MM","prov":"INDUSTRIAS GONAL HISPANIA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":37.0,"ubicacion":"SV01-08S-06","stockEWM":19.0,"stockRA01":18.0,"vM3":87.0,"vM2":99.0,"vM1":127.0,"vM":47.0,"vMA1":104.0,"pedidoCurso":90.0,"proxPedido":"1804477917","qtsProxPedido":54.0,"fechaEntrega":"17.02.2026","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":18.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_57_10161193","seccion":"ES03","ref":"10161193","ean":"8018300090692","desc":"TUBO ALU FLEX 203MM 10M","prov":"ZIMAKLIMA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":9.0,"ubicacion":"SV01-08S-06","stockEWM":9.0,"stockRA01":0.0,"vM3":1.0,"vM2":5.0,"vM1":4.0,"vM":0.0,"vMA1":2.0,"pedidoCurso":5.0,"proxPedido":"1804462119","qtsProxPedido":4.0,"fechaEntrega":"12.02.2026","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":1.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes - Miércoles - Viernes","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_58_10467051","seccion":"ES03","ref":"10467051","ean":"8018300090739","desc":"TUBO ALU FLEX AISLADO 152MM 10M","prov":"ZIMAKLIMA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":4.0,"ubicacion":"SV01-08S-06","stockEWM":0.0,"stockRA01":4.0,"vM3":3.0,"vM2":2.0,"vM1":7.0,"vM":3.0,"vMA1":5.0,"pedidoCurso":11.0,"proxPedido":"1804452827","qtsProxPedido":1.0,"fechaEntrega":"10.02.2026","ultimaRecepcion":"05.02.2026","qtsUltimoPedido":4.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes - Miércoles - Viernes","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_59_10161186","seccion":"ES03","ref":"10161186","ean":"8436558502260","desc":"TUBO ALU FLEX 152MM 10M","prov":"ZIMAKLIMA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":13.0,"ubicacion":"SV01-08S-06","stockEWM":13.0,"stockRA01":0.0,"vM3":10.0,"vM2":3.0,"vM1":8.0,"vM":6.0,"vMA1":7.0,"pedidoCurso":6.0,"proxPedido":"1804484244","qtsProxPedido":2.0,"fechaEntrega":"19.02.2026","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":4.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes - Miércoles - Viernes","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_60_10281551","seccion":"ES03","ref":"10281551","ean":"8435094766358","desc":"TUBO ALU FLEX 150MM 3M","prov":"VIUDA DE GABRIEL MARI MONTAÑAN","leadTime":24,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":19.0,"ubicacion":"SV01-08S-06","stockEWM":19.0,"stockRA01":0.0,"vM3":28.0,"vM2":20.0,"vM1":22.0,"vM":10.0,"vMA1":19.0,"pedidoCurso":30.0,"proxPedido":"1804428583","qtsProxPedido":30.0,"fechaEntrega":"09.02.2026","ultimaRecepcion":"30.01.2026","qtsUltimoPedido":30.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Viernes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_61_10467044","seccion":"ES03","ref":"10467044","ean":"8018300090722","desc":"TUBO ALU FLEX AISLADO 127MM 10M","prov":"ZIMAKLIMA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":18.0,"ubicacion":"SV01-08S-06","stockEWM":6.0,"stockRA01":12.0,"vM3":3.0,"vM2":11.0,"vM1":9.0,"vM":6.0,"vMA1":4.0,"pedidoCurso":6.0,"proxPedido":"1804484244","qtsProxPedido":1.0,"fechaEntrega":"19.02.2026","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":12.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Lunes - Miércoles - Viernes","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_62_10161165","seccion":"ES03","ref":"10161165","ean":"8018300090678","desc":"TUBO ALU FLEX 127MM 10M","prov":"ZIMAKLIMA SL","leadTime":17,"fechaAvs":"20.05.2026","topApro":2,"smpt":0,"stockMM":9.0,"ubicacion":"SV01-08S-06","stockEWM":9.0,"stockRA01":0.0,"vM3":7.0,"vM2":8.0,"vM1":8.0,"vM":2.0,"vMA1":12.0,"pedidoCurso":15.0,"proxPedido":"1804470233","qtsProxPedido":5.0,"fechaEntrega":"16.02.2026","ultimaRecepcion":"20.01.2026","qtsUltimoPedido":5.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado|Causa 5 : AVS","diaEdicion":"Lunes - Miércoles - Viernes","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_63_10281474","seccion":"ES03","ref":"10281474","ean":"8435094766310","desc":"TUBO ALU FLEX 100MM 3M","prov":"VIUDA DE GABRIEL MARI MONTAÑAN","leadTime":24,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":18.0,"ubicacion":"SV01-08S-06","stockEWM":18.0,"stockRA01":0.0,"vM3":89.0,"vM2":93.0,"vM1":47.0,"vM":43.0,"vMA1":61.0,"pedidoCurso":120.0,"proxPedido":"1804428583","qtsProxPedido":120.0,"fechaEntrega":"09.02.2026","ultimaRecepcion":"30.01.2026","qtsUltimoPedido":60.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Viernes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_64_10281516","seccion":"ES03","ref":"10281516","ean":"8435094766334","desc":"TUBO ALU FLEX 120MM 3M","prov":"VIUDA DE GABRIEL MARI MONTAÑAN","leadTime":24,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":46.0,"ubicacion":"SV01-08S-06","stockEWM":46.0,"stockRA01":0.0,"vM3":46.0,"vM2":59.0,"vM1":58.0,"vM":20.0,"vMA1":18.0,"pedidoCurso":50.0,"proxPedido":"1804428583","qtsProxPedido":50.0,"fechaEntrega":"09.02.2026","ultimaRecepcion":"30.01.2026","qtsUltimoPedido":50.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado","diaEdicion":"Viernes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_65_10467030","seccion":"ES03","ref":"10467030","ean":"8018300090715","desc":"TUBO ALU FLEX AISLADO 102MM 10M","prov":"ZIMAKLIMA SL","leadTime":17,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":10.0,"ubicacion":"SV01-08S-06","stockEWM":10.0,"stockRA01":0.0,"vM3":7.0,"vM2":6.0,"vM1":2.0,"vM":2.0,"vMA1":-1.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"20.01.2026","qtsUltimoPedido":2.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Lunes - Miércoles - Viernes","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_66_10161144","seccion":"ES03","ref":"10161144","ean":"8018300090661","desc":"TUBO ALU FLEX 102MM 10M","prov":"ZIMAKLIMA SL","leadTime":17,"fechaAvs":"20.05.2026","topApro":2,"smpt":0,"stockMM":7.0,"ubicacion":"SV01-08S-06","stockEWM":7.0,"stockRA01":0.0,"vM3":9.0,"vM2":5.0,"vM1":14.0,"vM":5.0,"vMA1":5.0,"pedidoCurso":10.0,"proxPedido":"1804462119","qtsProxPedido":5.0,"fechaEntrega":"12.02.2026","ultimaRecepcion":"11.02.2026","qtsUltimoPedido":5.0,"causaRuptura":"Causa 1 : Reposición no realizada|Causa 2 : Pedido retrasado|Causa 5 : AVS","diaEdicion":"Lunes - Miércoles - Viernes","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""},{"id":"obr_67_10621786","seccion":"ES03","ref":"10621786","ean":"8435094766747","desc":"TUBO ALU FLEX 80MM 3M","prov":"VIUDA DE GABRIEL MARI MONTAÑAN","leadTime":24,"fechaAvs":"","topApro":1,"smpt":0,"stockMM":31.0,"ubicacion":"SV01-08S-06","stockEWM":31.0,"stockRA01":0.0,"vM3":9.0,"vM2":10.0,"vM1":12.0,"vM":18.0,"vMA1":14.0,"pedidoCurso":0.0,"proxPedido":"","qtsProxPedido":0.0,"fechaEntrega":"","ultimaRecepcion":"05.12.2025","qtsUltimoPedido":60.0,"causaRuptura":"Causa 1 : Reposición no realizada","diaEdicion":"Viernes cada semana","manualAvs":false,"avsAction":"","invReal":null,"invNote":"","placement":"lineal","orderOverride":null,"smptManual":false,"invAction":"","manualOrderQty":null,"headerPlan":"","addedToOrder":false,"orderType":"Reposición","invSV":null,"invRA01":null,"packMultiple":1,"followUp":false,"followUpNote":"","pasillo":"SV01","linealVacio":false,"salesActionNote":"","roturaMarcada":false,"accionRotura":""}]</script>
+<script>
+const STORE_KEY = 'obramat_es03_v19_apple_full';
+const TASKS_KEY = 'obramat_es03_tasks_v19';
+const TEAM_KEY = 'obramat_es03_team_v19';
+
+const TEAM_MEMBERS = ['Eric', 'Carlos', 'Rubén', 'Oscar', 'Julio', 'Ney', 'Nelson', 'Vanessa', 'Jesus', 'Jorge', 'Adri'];
+
+const DEFAULT_TEAM = [
+  { name: 'Carlos', shift: 'Turno Mañana', role: 'Responsable / Pedidos y Roturas', rack: 'SV01-08S-06' },
+  { name: 'Eric', shift: 'Turno Mañana', role: 'Lineales, Cabeceras y Soporte Técnico', rack: 'SV01-08S-06' },
+  { name: 'Rubén', shift: 'Turno Mañana', role: 'Reposición y Bajada Alturas RA01', rack: 'SV01-08S-06' },
+  { name: 'Oscar', shift: 'Turno Mañana', role: 'Picking y Atención Instalador', rack: 'SV01-08S-06' },
+  { name: 'Julio', shift: 'Turno Partido', role: 'Refuerzo Hora Punta y Frenteo', rack: 'SV01-08S-06' },
+  { name: 'Ney', shift: 'Turno Partido', role: 'Reposición y Control Precios', rack: 'SV01-08S-06' },
+  { name: 'Nelson', shift: 'Turno Partido', role: 'Inventarios y Regularización', rack: 'SV01-08S-06' },
+  { name: 'Vanessa', shift: 'Turno Tarde', role: 'Atención Cliente y Displays', rack: 'SV01-08S-06' },
+  { name: 'Jesus', shift: 'Turno Tarde', role: 'Reposición Tarde y Picking', rack: 'SV01-08S-06' },
+  { name: 'Jorge', shift: 'Turno Tarde', role: 'Frenteo y Limpieza Pasillo', rack: 'SV01-08S-06' },
+  { name: 'Adri', shift: 'Turno Tarde', role: 'Cierre de Rack y Preparación Mañana', rack: 'SV01-08S-06' }
+];
+
+const DEFAULT_TASKS = [
+  { id: 'tk1', shift: 'Turno Mañana', rack: 'SV01-08S-06', person: 'Carlos', text: 'Revisar rupturas a 0, pedidos urgentes y descuadres Solex/EWM', done: false },
+  { id: 'tk2', shift: 'Turno Mañana', rack: 'SV01-08S-06', person: 'Rubén', text: 'Bajar mercancía de altura RA01 para cubrir SMPT', done: false },
+  { id: 'tk3', shift: 'Turno Mañana', rack: 'SV01-08S-06', person: 'Eric', text: 'Revisar cabeceras, displays y cartelería', done: false },
+  { id: 'tk4', shift: 'Turno Partido', rack: 'SV01-08S-06', person: 'Julio', text: 'Frenteo completo del rack y reposición de huecos', done: false },
+  { id: 'tk5', shift: 'Turno Partido', rack: 'SV01-08S-06', person: 'Nelson', text: 'Preconteo físico de referencias con diferencia', done: false },
+  { id: 'tk6', shift: 'Turno Tarde', rack: 'SV01-08S-06', person: 'Jesus', text: 'Picking de pedidos pendientes y reposición', done: false },
+  { id: 'tk7', shift: 'Turno Tarde', rack: 'SV01-08S-06', person: 'Jorge', text: 'Limpieza de baldas, retirada de cartones y frenteo de cierre', done: false }
+];
+
+let items = [];
+let tasks = [];
+let team = [];
+let tab = 'salud';
+let rotSort = 'vM3';
+let rotAsc = false;
+let pedSort = 'desc';
+let pedAsc = true;
+let precountSheetMode = false;
+let pdaReadOnly = false;
+let importBatchCount = 0;
+let activeId = null;
+
+function getBase() {
+  try {
+    const d = JSON.parse(document.getElementById('solex-json').textContent || '[]');
+    return Array.isArray(d) ? d : [];
+  } catch (e) { return []; }
+}
+
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (Array.isArray(p) && p.length) items = p;
+    }
+  } catch (e) {}
+  if (!items.length) { items = getBase(); saveStore(); }
+
+  try {
+    const traw = localStorage.getItem(TASKS_KEY);
+    if (traw) {
+      const tp = JSON.parse(traw);
+      if (Array.isArray(tp) && tp.length) tasks = tp;
+    }
+  } catch (e) {}
+  if (!tasks.length) { tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS)); saveTasks(); }
+
+  try {
+    const mraw = localStorage.getItem(TEAM_KEY);
+    if (mraw) {
+      const mp = JSON.parse(mraw);
+      if (Array.isArray(mp) && mp.length) team = mp;
+    }
+  } catch (e) {}
+  if (!team.length) { team = JSON.parse(JSON.stringify(DEFAULT_TEAM)); saveTeam(); }
+}
+
+function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(items)); } catch (e) {} }
+function saveTasks() { try { localStorage.setItem(TASKS_KEY, JSON.stringify(tasks)); } catch (e) {} }
+function saveTeam() { try { localStorage.setItem(TEAM_KEY, JSON.stringify(team)); } catch (e) {} }
+
+function togglePdaReadOnly() {
+  pdaReadOnly = !pdaReadOnly;
+  document.body.classList.toggle('pda-readonly', pdaReadOnly);
+  const btn = document.getElementById('pdaModeBtn');
+  if (btn) {
+    btn.classList.toggle('pda-on', pdaReadOnly);
+    btn.textContent = pdaReadOnly ? 'PDA Bloqueada' : 'PDA Consulta';
+  }
+}
+
+function exportBackupJSON() {
+  const payload = JSON.stringify({
+    version: 'v19',
+    exportedAt: new Date().toISOString(),
+    items,
+    tasks,
+    team
+  }, null, 2);
+  const blob = new Blob([payload], { type: 'application/json;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `respaldo_obramat_es03_${todayStr()}.json`;
+  a.click();
+}
+
+function importBackupJSON(ev) {
+  const f = ev.target.files?.[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (Array.isArray(data.items) && data.items.length) { items = data.items; saveStore(); }
+      if (Array.isArray(data.tasks) && data.tasks.length) { tasks = data.tasks; saveTasks(); }
+      if (Array.isArray(data.team) && data.team.length) { team = data.team; saveTeam(); }
+      syncSelects();
+      renderAll();
+      alert('Respaldo restaurado correctamente.');
+    } catch (err) {
+      alert('Archivo de respaldo no válido: ' + err.message);
+    }
+  };
+  reader.readAsText(f, 'utf-8');
+  ev.target.value = '';
+}
+
+function printShiftHandover() {
+  const box = document.getElementById('printHandoverBox');
+  box.classList.add('print-target');
+  window.print();
+  setTimeout(() => box.classList.remove('print-target'), 400);
+}
+
+function resetStore() {
+  try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+  items = getBase();
+  importBatchCount = 0;
+  saveStore();
+  syncSelects();
+  renderAll();
+}
+
+function getSeasonFactor() { return Number(document.getElementById('seasonSel').value) || 1; }
+
+function calcInitialSmpt(medAj, leadTime) {
+  if (medAj <= 0) return 0;
+  return Math.max(2, Math.ceil((medAj / 30) * Math.max(12, Math.min(21, leadTime || 15))));
+}
+
+function calcOrderNeed(stockSolex, pedidoCurso, smptEff, vDiaria, leadTime, isAvs) {
+  if (isAvs) return 0;
+  const securityDays = Math.max(5, Math.round((leadTime || 15) * 0.4));
+  const stockSeg = vDiaria > 0 ? Math.max(1, Math.ceil(vDiaria * securityDays)) : 0;
+  const cycleDemand = Math.ceil(vDiaria * ((leadTime || 0) + 15));
+  const targetTotal = Math.max(smptEff + stockSeg, cycleDemand);
+  const need = targetTotal - (stockSolex + pedidoCurso);
+  return need > 0 ? Math.ceil(need) : 0;
+}
+
+function formatDateOffset(days) {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + Math.max(0, Math.round(days)));
+  return d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
+}
+
+function bmWidget(ref, id) {
+  return `<span class="bm-box">
+    <span class="bm-link" onclick="openModal('${id}')">${esc(ref)}</span>
+    <button type="button" class="copy-sq" onclick="event.stopPropagation(); copyTextValue('${esc(ref)}', this)">⧉</button>
+  </span>`;
+}
+
+function copyTextValue(val, btn) {
+  if (!val) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(String(val).trim()).catch(() => {});
+  if (btn) {
+    const old = btn.textContent;
+    btn.classList.add('ok'); btn.textContent = '✓';
+    setTimeout(() => { btn.classList.remove('ok'); btn.textContent = old; }, 1000);
+  }
+}
+
+function getScopedRawItems() {
+  const lvl = document.getElementById('scopeLevel')?.value || 'seccion';
+  const val = document.getElementById('scopeValue')?.value || '';
+  if (lvl === 'pasillo' && val) return items.filter(x => (String(x.ubicacion || '').split('-')[0] || 'SV01') === val);
+  if (lvl === 'rack' && val) return items.filter(x => String(x.ubicacion || '') === val);
+  return items;
+}
+
+function onScopeLevelChange() {
+  const lvl = document.getElementById('scopeLevel').value;
+  const sel = document.getElementById('scopeValue');
+  if (lvl === 'seccion') {
+    sel.style.display = 'none';
+    sel.innerHTML = '';
+  } else if (lvl === 'pasillo') {
+    const pasillos = [...new Set(items.map(x => String(x.ubicacion || '').split('-')[0] || 'SV01').filter(Boolean))].sort();
+    sel.innerHTML = pasillos.map(p => `<option value="${esc(p)}">Pasillo ${esc(p)}</option>`).join('');
+    sel.style.display = 'inline-block';
+  } else {
+    const racks = [...new Set(items.map(x => String(x.ubicacion || '')).filter(Boolean))].sort();
+    sel.innerHTML = racks.map(r => `<option value="${esc(r)}">Rack ${esc(r)}</option>`).join('');
+    sel.style.display = 'inline-block';
+  }
+  renderAll();
+}
+
+function enrichList(rawList) {
+  const sFac = getSeasonFactor();
+  const buf = Number(document.getElementById('pedBuf')?.value) || 15;
+
+  const baseList = rawList.map(it => {
+    const vM3 = Number(it.vM3) || 0;
+    const vM2 = Number(it.vM2) || 0;
+    const vM1 = Number(it.vM1) || 0;
+    const vM = Number(it.vM) || 0;
+    const sum3 = vM3 + vM2 + vM1;
+    const medAj = (sum3 / 3) * sFac;
+    const vDiaria = medAj / 30;
+
+    const rawSolex = Number(it.stockMM) || 0;
+    const stockEWM = Number(it.stockEWM) || 0;
+    const stockRA01 = Number(it.stockRA01) || 0;
+    const stockSolex = it.ra01Adjusted ? Math.max(0, Math.round((Math.max(0, stockEWM) + stockRA01) * 10) / 10) : rawSolex;
+
+    const pedidoCurso = Number(it.pedidoCurso) || 0;
+    const leadTime = Number(it.leadTime) || 0;
+    const smptEff = it.smptManual ? (Number(it.smpt) || 0) : calcInitialSmpt(medAj, leadTime);
+
+    const faltaSmpt = Math.max(0, smptEff - Math.max(0, stockEWM));
+    const bajadaRa01 = Math.min(stockRA01, faltaSmpt);
+
+    const securityDays = Math.max(5, Math.round((leadTime || 15) * 0.4));
+    const stockSeg = vDiaria > 0 ? Math.max(1, Math.ceil(vDiaria * securityDays)) : 0;
+
+    const cobAct = vDiaria > 0 ? Math.round(stockSolex / vDiaria) : (stockSolex > 0 ? 999 : 0);
+    const isAvs = Boolean(it.fechaAvs);
+
+    let sugQty = 0;
+    if (!isAvs) {
+      const targetTotal = Math.max(smptEff + stockSeg, Math.ceil(vDiaria * ((leadTime || 0) + buf)));
+      const need = targetTotal - (stockSolex + pedidoCurso);
+      sugQty = need > 0 ? Math.ceil(need) : 0;
+    }
+
+    const hasManual = it.manualOrderQty !== null && it.manualOrderQty !== undefined && it.manualOrderQty !== '';
+    const effPedQty = isAvs ? 0 : (hasManual ? Math.max(0, Number(it.manualOrderQty) || 0) : sugQty);
+
+    const totalProjected = stockSolex + pedidoCurso + effPedQty;
+    const cobProjDirect = vDiaria > 0 ? Math.round(totalProjected / vDiaria) : (totalProjected > 0 ? 999 : 0);
+    const recDateEst = isAvs ? 'Bloqueado AVS' : `${formatDateOffset(leadTime || 15)} (+${leadTime || 15}d)`;
+
+    const esRuptura = stockSolex <= 0 || Boolean(it.roturaMarcada);
+    const huecoVacio = stockSolex <= 0 || stockEWM <= 0 || Boolean(it.roturaMarcada);
+    const descuadre = Math.abs(stockSolex - (Math.max(0, stockEWM) + stockRA01)) > 0.5 || stockEWM < 0 || stockSolex < 0;
+
+    const prevAvg = (vM3 + vM2) / 2;
+    const trendPct = prevAvg > 0 ? Math.round(((vM1 - prevAvg) / prevAvg) * 100) : (vM1 > 0 ? 100 : 0);
+    let salesCat = 'dinamizar';
+    let salesDiag = 'Rotación baja / estable';
+    let salesAction = 'Revisar facing, visibilidad y venta cruzada';
+
+    if (isAvs || (sum3 === 0 && vM === 0)) {
+      salesCat = 'liquidar';
+      salesDiag = isAvs ? `En AVS (${it.fechaAvs})` : '0 ventas en 3M y MM';
+      salesAction = isAvs ? 'Liquidar stock restante y retirar fleje al llegar a 0' : 'Auditar stock físico, dar visibilidad o proponer AVS';
+    } else if (prevAvg >= 4 && vM1 < prevAvg * 0.72) {
+      salesCat = 'recuperar';
+      salesDiag = `Caída ${trendPct}% (M3:${vM3} → M1:${vM1})`;
+      salesAction = huecoVacio ? 'Reponer hueco vacío en lineal urgente' : 'Revisar precio, cartelería y ubicación';
+    } else if (sum3 >= 45 || vM >= 15) {
+      salesCat = 'potenciar';
+      salesDiag = `Alta rotación (${sum3}u en 3M · MM:${vM})`;
+      salesAction = 'Potenciar en cabecera/display y blindar SMPT';
+    }
+
+    const hasSv = it.invSV !== null && it.invSV !== undefined && it.invSV !== '';
+    const hasRa = it.invRA01 !== null && it.invRA01 !== undefined && it.invRA01 !== '';
+    const hasInvCount = hasSv || hasRa;
+    const invTotal = hasInvCount ? Math.round(((hasSv ? Number(it.invSV) || 0 : 0) + (hasRa ? Number(it.invRA01) || 0 : 0)) * 100) / 100 : null;
+
+    return {
+      ...it, vM3, vM2, vM1, vM, sum3, medAj, vDiaria,
+      stockSolex, stockEWM, stockRA01, pedidoCurso, leadTime,
+      smptEff, stockSeg, faltaSmpt, bajadaRa01, cobAct, sugQty, effPedQty, cobProjDirect, recDateEst,
+      isAvs, esRuptura, huecoVacio, descuadre,
+      roturaMarcada: Boolean(it.roturaMarcada),
+      accionRotura: it.accionRotura || '',
+      trendPct, salesCat, salesDiag, salesAction, hasInvCount, invTotal
+    };
+  });
+
+  const totSales = baseList.reduce((s, x) => s + x.sum3, 0);
+  const bySales = [...baseList].sort((a, b) => b.sum3 - a.sum3);
+  let acc = 0;
+  const topIds = new Set();
+  bySales.forEach((x, idx) => {
+    const share = totSales > 0 ? (acc / totSales) : 1;
+    if ((idx < Math.max(1, Math.ceil(baseList.length * 0.2)) || share < 0.8) && x.sum3 > 0) {
+      topIds.add(x.id);
+      acc += x.sum3;
+    }
+  });
+  const paretoSharePct = totSales > 0 ? Math.min(100, Math.round((acc / totSales) * 100)) : 0;
+  return baseList.map(x => ({ ...x, is2080: topIds.has(x.id), paretoSharePct }));
+}
+
+function setTab(nextTab) {
+  tab = nextTab;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const sb = document.getElementById('seg_' + nextTab);
+  if (sb) sb.classList.add('active');
+  document.querySelectorAll('.section').forEach(v => v.classList.remove('active'));
+  const vw = document.getElementById('view_' + nextTab);
+  if (vw) vw.classList.add('active');
+  renderAll();
+}
+
+function syncSelects() {
+  const racks = [...new Set(items.map(x => x.ubicacion).filter(Boolean))].sort();
+  const provs = [...new Set(items.map(x => x.prov).filter(Boolean))].sort();
+  const rHtml = '<option value="">Todos los racks</option>' + racks.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
+  const pHtml = '<option value="">Todos los proveedores</option>' + provs.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+
+  ['rotRack', 'invLoc'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { const prev = el.value; el.innerHTML = rHtml; if (racks.includes(prev)) el.value = prev; }
+  });
+  ['rotProv', 'pedProv'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { const prev = el.value; el.innerHTML = pHtml; if (provs.includes(prev)) el.value = prev; }
+  });
+
+  const tRack = document.getElementById('newTaskRack');
+  if (tRack) tRack.innerHTML = racks.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
+
+  const tPers = document.getElementById('newTaskPerson');
+  if (tPers) tPers.innerHTML = TEAM_MEMBERS.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+}
+
+function updateBadges(all) {
+  document.getElementById('c_rot').textContent = all.filter(x => x.huecoVacio).length;
+  document.getElementById('c_inv').textContent = all.filter(x => x.hasInvCount || x.invAction).length;
+  document.getElementById('c_ped').textContent = all.filter(x => !x.isAvs && x.effPedQty > 0).length;
+  document.getElementById('c_avs').textContent = all.filter(x => x.isAvs).length;
+  document.getElementById('c_tar').textContent = `${tasks.filter(t => t.done).length}/${tasks.length}`;
+
+  const bBadge = document.getElementById('importBatchBadge');
+  if (bBadge) {
+    if (importBatchCount > 0) {
+      bBadge.style.display = 'inline-flex';
+      bBadge.textContent = `${importBatchCount} carga(s) sumada(s)`;
+    } else {
+      bBadge.style.display = 'none';
+    }
+  }
+
+  const n = all.length || 1;
+  const score = Math.max(0, Math.min(100, Math.round(((n - all.filter(x => x.esRuptura).length - all.filter(x => x.descuadre).length * 0.5) / n) * 100)));
+  document.getElementById('topMeta').textContent = `${all.length} refs · Salud ${score}/100`;
+}
+
+function renderSalud(all) {
+  const n = all.length || 1;
+  const top2080 = all.filter(x => x.is2080).sort((a, b) => b.sum3 - a.sum3);
+  const roturas = all.filter(x => x.esRuptura);
+  const vacios = all.filter(x => x.huecoVacio);
+  const descuadres = all.filter(x => x.descuadre);
+  const aPedir = all.filter(x => !x.isAvs && x.effPedQty > 0);
+  const enAvs = all.filter(x => x.isAvs);
+  const bajadas = all.filter(x => x.bajadaRa01 > 0);
+
+  const score = Math.max(0, Math.min(100, Math.round(((n - roturas.length - descuadres.length * 0.5) / n) * 100)));
+  const col = score >= 75 ? '#28CD41' : (score >= 50 ? '#FF9F0A' : '#FF3B30');
+
+  document.getElementById('heroRing').style.background = `conic-gradient(${col} 0% ${score}%, rgba(0,0,0,0.07) ${score}% 100%)`;
+  document.getElementById('heroScore').textContent = score;
+  document.getElementById('heroScore').style.color = score >= 75 ? 'var(--green-ink)' : (score >= 50 ? 'var(--amber-ink)' : 'var(--red-ink)');
+  document.getElementById('heroTitle').textContent = score >= 75 ? 'Lineal Saludable' : (score >= 50 ? 'Atención Requerida' : 'Roturas Críticas');
+  document.getElementById('heroSub').textContent = `${n - roturas.length}/${n} con stock`;
+
+  document.getElementById('glanceTiles').innerHTML = `
+    <div class="g-tile" onclick="setTab('ventas')"><div class="g-title">Top 20/80</div><div class="g-num" style="color:var(--blue)">${top2080.length}</div><div class="g-meta">~${top2080[0]?.paretoSharePct || 0}% ventas</div></div>
+    <div class="g-tile" onclick="setTab('roturas')"><div class="g-title">Roturas / Vacíos</div><div class="g-num" style="color:var(--red-ink)">${roturas.length} / ${vacios.length}</div><div class="g-meta">0 Solex / Hueco</div></div>
+    <div class="g-tile" onclick="setTab('inventario')"><div class="g-title">Descuadre</div><div class="g-num" style="color:var(--purple-ink)">${descuadres.length}</div><div class="g-meta">Solex ≠ EWM+RA01</div></div>
+    <div class="g-tile" onclick="setTab('pedidos')"><div class="g-title">A Pedir</div><div class="g-num" style="color:var(--blue)">${aPedir.length}</div><div class="g-meta">${aPedir.reduce((s,x)=>s+x.effPedQty,0)} uds</div></div>
+    <div class="g-tile" onclick="setTab('avs')"><div class="g-title">En AVS</div><div class="g-num" style="color:var(--amber-ink)">${enAvs.length}</div><div class="g-meta">Vía supresión</div></div>
+  `;
+
+  document.getElementById('g2080Badge').textContent = `${top2080.length} refs`;
+  document.getElementById('g2080List').innerHTML = top2080.slice(0, 6).map(x => `
+    <div class="glance-row">
+      <div class="glance-main">
+        <div class="glance-name">${bmWidget(x.ref, x.id)} ${esc(x.desc)}</div>
+        <div class="glance-sub">M3:${x.vM3} · M2:${x.vM2} · M1:${x.vM1} · MM:<strong>${x.vM}</strong> · Stk:${x.stockSolex}</div>
+      </div>
+      <span class="tag t-blue">${x.sum3}u</span>
+    </div>
+  `).join('');
+
+  document.getElementById('gRotVacBadge').textContent = `${vacios.length} huecos`;
+  document.getElementById('gRotVacList').innerHTML = vacios.slice(0, 6).map(x => `
+    <div class="glance-row">
+      <div class="glance-main">
+        <div class="glance-name"><span class="mono">${esc(x.ubicacion)}</span> · ${bmWidget(x.ref, x.id)}</div>
+        <div class="glance-sub">${esc(x.desc)} · Solex:${x.stockSolex} / RA01:${x.stockRA01}</div>
+      </div>
+      <span class="tag ${x.stockSolex <= 0 ? 't-red' : 't-amber'}">${x.stockSolex <= 0 ? 'Rotura 0' : 'Vacío SV'}</span>
+    </div>
+  `).join('') || '<div class="header-sub">Sin huecos vacíos detectados.</div>';
+
+  const alertComb = [
+    ...descuadres.map(x => ({ x, lbl: 'Descuadre', cls: 't-purple', sub: `Sol:${x.stockSolex} vs EWM:${x.stockEWM}+RA:${x.stockRA01}` })),
+    ...aPedir.slice(0, 3).map(x => ({ x, lbl: `Pedir ${x.effPedQty}u`, cls: 't-blue', sub: `Cob:${x.cobAct}d → ${x.cobProjDirect}d` })),
+    ...enAvs.map(x => ({ x, lbl: `AVS ${x.fechaAvs}`, cls: 't-amber', sub: `Stk:${x.stockSolex}u` }))
+  ].slice(0, 6);
+
+  document.getElementById('gAlertsBadge').textContent = `${descuadres.length + aPedir.length + enAvs.length} avisos`;
+  document.getElementById('gAlertsList').innerHTML = alertComb.map(o => `
+    <div class="glance-row">
+      <div class="glance-main">
+        <div class="glance-name">${bmWidget(o.x.ref, o.x.id)} ${esc(o.x.desc)}</div>
+        <div class="glance-sub"><span class="mono">${esc(o.x.ubicacion)}</span> · ${esc(o.sub)}</div>
+      </div>
+      <span class="tag ${o.cls}">${esc(o.lbl)}</span>
+    </div>
+  `).join('') || '<div class="header-sub">Sin avisos pendientes.</div>';
+
+  document.getElementById('gBajadaBadge').textContent = `${bajadas.length} refs`;
+  document.getElementById('gBajadaList').innerHTML = bajadas.slice(0, 5).map(x => `
+    <div class="glance-row">
+      <div class="glance-main">
+        <div class="glance-name">${bmWidget(x.ref, x.id)} ${esc(x.desc)}</div>
+        <div class="glance-sub">EWM:${x.stockEWM} / SMPT:${x.smptEff} · RA01 disp.: ${x.stockRA01}u</div>
+      </div>
+      <span class="tag t-teal">Bajar ${x.bajadaRa01}u</span>
+    </div>
+  `).join('') || '<div class="header-sub">Sin bajadas pendientes de RA01.</div>';
+
+  const rackMap = {};
+  all.forEach(x => {
+    const r = x.ubicacion || 'SIN RACK';
+    if (!rackMap[r]) rackMap[r] = [];
+    rackMap[r].push(x);
+  });
+  const rackEntries = Object.entries(rackMap).sort((a, b) => a[0].localeCompare(b[0]));
+  document.getElementById('rackCountBadge').textContent = `${rackEntries.length} racks`;
+  document.getElementById('rackHealthBars').innerHTML = rackEntries.map(([r, list]) => {
+    const rn = list.length || 1;
+    const rScore = Math.max(0, Math.min(100, Math.round(((rn - list.filter(x => x.esRuptura).length) / rn) * 100)));
+    const rCol = rScore >= 75 ? '#28CD41' : (rScore >= 50 ? '#FF9F0A' : '#FF3B30');
+    return `<div class="mrow">
+      <div class="mrow-top">
+        <span class="mrow-lbl mono">${esc(r)} (${list.length} refs · ${list.filter(x=>x.huecoVacio).length} huecos/roturas)</span>
+        <span class="mrow-val">Salud ${rScore}/100</span>
+      </div>
+      <div class="mtrack"><div class="mfill" style="width:${rScore}%; background:${rCol};"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function resetRotFilters() {
+  document.getElementById('rotSearch').value = '';
+  document.getElementById('rotRack').value = '';
+  document.getElementById('rotProv').value = '';
+  document.getElementById('rotStatus').value = 'all';
+  renderRoturas();
+}
+
+function sortRot(f) {
+  if (rotSort === f) rotAsc = !rotAsc;
+  else { rotSort = f; rotAsc = true; }
+  renderRoturas();
+}
+
+function renderRoturas() {
+  const q = document.getElementById('rotSearch').value.trim().toLowerCase();
+  const rack = document.getElementById('rotRack').value;
+  const prov = document.getElementById('rotProv').value;
+  const st = document.getElementById('rotStatus').value;
+
+  const list = enrichList(getScopedRawItems()).filter(x => {
+    if (q && !`${x.ref} ${x.ean} ${x.desc} ${x.ubicacion}`.toLowerCase().includes(q)) return false;
+    if (rack && x.ubicacion !== rack) return false;
+    if (prov && x.prov !== prov) return false;
+    if (st === 'crit' && !x.huecoVacio) return false;
+    if (st === 'pedir' && (x.isAvs || x.effPedQty <= 0)) return false;
+    if (st === 'bajada' && x.stockRA01 <= 0) return false;
+    if (st === 'descuadre' && !x.descuadre) return false;
+    return true;
+  }).sort((a, b) => {
+    let va = a[rotSort], vb = b[rotSort];
+    if (typeof va === 'string') return rotAsc ? va.localeCompare(vb, 'es') : vb.localeCompare(va, 'es');
+    return va < vb ? (rotAsc ? -1 : 1) : (va > vb ? (rotAsc ? 1 : -1) : 0);
+  });
+
+  document.getElementById('rotTbody').innerHTML = list.map(x => {
+    const cobA = x.cobAct >= 999 ? '∞' : x.cobAct + 'd';
+    const cobP = x.cobProjDirect >= 999 ? '∞' : x.cobProjDirect + 'd';
+    const pedCell = x.isAvs
+      ? '<span class="tag t-gray">AVS</span>'
+      : `<input type="number" class="in-num" min="0" value="${x.effPedQty}" oninput="setDirectPedQty('${x.id}', this.value)">`;
+
+    return `<tr>
+      <td>${bmWidget(x.ref, x.id)}<div class="mono" style="font-size:10.5px; color:var(--ink-3);">${esc(x.ubicacion)}</div></td>
+      <td><div style="font-weight:600;">${esc(x.desc)} ${x.is2080 ? '<span class="tag t-blue">20/80</span>' : ''}</div></td>
+      <td class="num">${x.vM3}</td>
+      <td class="num">${x.vM2}</td>
+      <td class="num">${x.vM1}</td>
+      <td class="num" style="font-weight:700; color:var(--blue);">${x.vM}</td>
+      <td class="num" style="font-weight:600;">${x.medAj.toFixed(1)}</td>
+      <td class="num" style="font-weight:700; color:${x.stockSolex<=0?'var(--red-ink)':'var(--ink)'}">${x.stockSolex}</td>
+      <td class="num"><input type="number" class="in-num" min="0" step="1" value="${x.stockRA01}" onchange="setRa01('${x.id}', this.value)"></td>
+      <td class="num">${x.pedidoCurso > 0 ? `<span class="tag t-blue">+${x.pedidoCurso}</span>` : '0'}</td>
+      <td class="num"><span class="tag ${x.esRuptura?'t-red':'t-green'}">${cobA}</span></td>
+      <td class="num"><span class="tag t-blue" id="rotCobP_${x.id}">${cobP}</span></td>
+      <td class="num">${pedCell}</td>
+      <td>
+        <button type="button" class="chip ${x.esRuptura?'red-on':''}" style="height:25px; font-size:10.5px;" onclick="toggleRotura('${x.id}')">
+          ${x.esRuptura ? '⚠️ Rotura' : 'Marcar rotura'}
+        </button>
+      </td>
+      <td>
+        <select class="mutating-select" style="height:26px; font-size:11px; border-radius:7px;" onchange="setAccionRotura('${x.id}', this.value)">
+          <option value="" ${!x.accionRotura?'selected':''}>Acción...</option>
+          <option value="Bajar RA01" ${x.accionRotura==='Bajar RA01'?'selected':''}>Bajar RA01</option>
+          <option value="Pedir urgente" ${x.accionRotura==='Pedir urgente'?'selected':''}>Pedir urgente</option>
+          <option value="Reclamar curso" ${x.accionRotura==='Reclamar curso'?'selected':''}>Reclamar curso</option>
+          <option value="Contar hueco" ${x.accionRotura==='Contar hueco'?'selected':''}>Contar hueco</option>
+        </select>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function setRa01(id, v) {
+  const i = items.findIndex(x => x.id === id);
+  if (i >= 0) {
+    const newRa = Math.max(0, parseFloat(String(v).replace(',', '.')) || 0);
+    items[i].stockRA01 = newRa;
+    items[i].ra01Adjusted = true;
+    items[i].stockMM = Math.max(0, Math.round((Math.max(0, Number(items[i].stockEWM) || 0) + newRa) * 10) / 10);
+    saveStore(); renderAll();
+  }
+}
+
+function toggleRotura(id) {
+  const i = items.findIndex(x => x.id === id);
+  if (i >= 0) { items[i].roturaMarcada = !items[i].roturaMarcada; saveStore(); renderAll(); }
+}
+
+function setAccionRotura(id, v) {
+  const i = items.findIndex(x => x.id === id);
+  if (i >= 0) { items[i].accionRotura = v; saveStore(); }
+}
+
+function formatIntDefault(v) {
+  if (v === null || v === undefined || v === '') return '';
+  const n = Number(v);
+  return Number.isNaN(n) ? '' : String(n);
+}
+
+function quickScanCount() {
+  const codeEl = document.getElementById('invScanCode');
+  const code = codeEl.value.trim().toLowerCase();
+  if (!code) return;
+  const addSv = parseFloat(String(document.getElementById('invScanSv').value).replace(',', '.')) || 0;
+  const addRa = parseFloat(String(document.getElementById('invScanRa').value).replace(',', '.')) || 0;
+  const idx = items.findIndex(x => String(x.ref || '').trim().toLowerCase() === code || String(x.ean || '').trim().toLowerCase() === code);
+  const fb = document.getElementById('invScanFeedback');
+  if (idx < 0) {
+    fb.innerHTML = `<span style="color:var(--red-ink); font-weight:600;">No encontrado: "${esc(codeEl.value)}".</span>`;
+    codeEl.select();
+    return;
+  }
+  items[idx].invSV = Math.round(((Number(items[idx].invSV) || 0) + addSv) * 100) / 100;
+  items[idx].invRA01 = Math.round(((Number(items[idx].invRA01) || 0) + addRa) * 100) / 100;
+  fb.innerHTML = `<span style="color:var(--green-ink); font-weight:600;">✓ BM ${esc(items[idx].ref)} (${esc(items[idx].desc)}): SV=${items[idx].invSV} · RA01=${items[idx].invRA01}</span>`;
+  codeEl.value = '';
+  codeEl.focus();
+  saveStore(); renderAll();
+}
+
+function stepInvPart(id, field, delta) {
+  const i = items.findIndex(x => x.id === id);
+  if (i < 0) return;
+  items[i][field] = Math.max(0, Math.round(((Number(items[i][field]) || 0) + delta) * 100) / 100);
+  saveStore(); renderAll();
+}
+
+function renderInventario() {
+  const all = enrichList(getScopedRawItems());
+  const q = document.getElementById('invQ').value.trim().toLowerCase();
+  const mode = document.getElementById('invMode').value;
+  const loc = document.getElementById('invLoc').value;
+  document.getElementById('invDate').textContent = new Date().toLocaleDateString('es-ES');
+
+  const counted = all.filter(x => x.hasInvCount);
+  const diffs = counted.filter(x => x.invTotal !== x.stockSolex);
+  document.getElementById('invStats').textContent = `${counted.length}/${all.length} contadas · ${diffs.length} dif.`;
+
+  const list = all.filter(x => {
+    if (q && !`${x.ref} ${x.ean} ${x.desc} ${x.ubicacion}`.toLowerCase().includes(q)) return false;
+    if (loc && x.ubicacion !== loc) return false;
+    if (mode === 'counted' && !x.hasInvCount) return false;
+    if (mode === 'pending' && x.hasInvCount) return false;
+    if (mode === 'diff' && (!x.hasInvCount || x.invTotal === x.stockSolex)) return false;
+    return true;
+  });
+
+  const thead = document.getElementById('invThead');
+  if (precountSheetMode) {
+    document.getElementById('invSubTag').textContent = 'Hoja Preconteo Horizontal';
+    thead.innerHTML = `<tr>
+      <th style="width:74px;">BM</th>
+      <th style="width:84px;">Ubicación</th>
+      <th>Descripción</th>
+      <th class="num" style="width:54px;">Solex</th>
+      <th class="num" style="width:52px;">SV</th>
+      <th class="num" style="width:54px;">RA01</th>
+      <th class="num" style="width:56px;">Total</th>
+      <th style="width:125px;">Notas</th>
+    </tr>`;
+    document.getElementById('invTbody').innerHTML = list.map(x => `<tr>
+      <td class="mono" style="font-weight:700;">${esc(x.ref)}</td>
+      <td class="mono">${esc(x.ubicacion)}</td>
+      <td>${esc(x.desc)}</td>
+      <td class="num" style="font-weight:700;">${x.stockSolex}</td>
+      <td></td><td></td><td></td><td></td>
+    </tr>`).join('');
+    return;
+  }
+
+  document.getElementById('invSubTag').textContent = 'SV + RA01 = Total Real';
+  thead.innerHTML = `<tr>
+    <th>BM</th>
+    <th>Ubicación · Descripción</th>
+    <th class="num">Solex</th>
+    <th class="num">EWM</th>
+    <th class="num">Real SV</th>
+    <th class="num">Real RA01</th>
+    <th class="num">Total Real</th>
+    <th class="num">Dif.</th>
+    <th>Acción</th>
+    <th>Nota</th>
+  </tr>`;
+
+  document.getElementById('invTbody').innerHTML = list.map(x => {
+    const dif = x.hasInvCount ? Math.round((x.invTotal - x.stockSolex) * 100) / 100 : null;
+    const difTag = !x.hasInvCount ? '<span style="color:var(--ink-3);">—</span>'
+      : (dif === 0 ? '<span class="tag t-green">0</span>'
+      : (dif > 0 ? `<span class="tag t-blue">+${dif}</span>` : `<span class="tag t-red">${dif}</span>`));
+    const act = x.invAction || '';
+
+    return `<tr>
+      <td>${bmWidget(x.ref, x.id)}</td>
+      <td><span class="mono" style="font-size:11px; color:var(--ink-2);">${esc(x.ubicacion)}</span> · <strong>${esc(x.desc)}</strong></td>
+      <td class="num" style="font-weight:700;">${x.stockSolex}</td>
+      <td class="num" style="color:var(--ink-2);">${x.stockEWM}</td>
+      <td class="num">
+        <div style="display:inline-flex; align-items:center; gap:3px;">
+          <button type="button" class="step-btn" onclick="stepInvPart('${x.id}', 'invSV', -1)">-</button>
+          <input type="number" class="in-num" step="1" value="${formatIntDefault(x.invSV)}" onchange="setInvPart('${x.id}', 'invSV', this.value)">
+          <button type="button" class="step-btn" onclick="stepInvPart('${x.id}', 'invSV', 1)">+</button>
+        </div>
+      </td>
+      <td class="num">
+        <div style="display:inline-flex; align-items:center; gap:3px;">
+          <button type="button" class="step-btn" onclick="stepInvPart('${x.id}', 'invRA01', -1)">-</button>
+          <input type="number" class="in-num" step="1" value="${formatIntDefault(x.invRA01)}" onchange="setInvPart('${x.id}', 'invRA01', this.value)">
+          <button type="button" class="step-btn" onclick="stepInvPart('${x.id}', 'invRA01', 1)">+</button>
+        </div>
+      </td>
+      <td class="num" style="font-weight:700;">${x.hasInvCount ? formatIntDefault(x.invTotal) : '—'}</td>
+      <td class="num">${difTag}</td>
+      <td>
+        <select class="mutating-select" style="height:28px; font-size:11.5px; border-radius:7px;" onchange="setInvAction('${x.id}', this.value)">
+          <option value="" ${act===''?'selected':''}>Sin acción</option>
+          <option value="Rectificar" ${act==='Rectificar'?'selected':''}>Rectificar</option>
+          <option value="Demarcar" ${act==='Demarcar'?'selected':''}>Demarcar</option>
+          <option value="Bajar de RA01" ${act==='Bajar de RA01'?'selected':''}>Bajar de RA01</option>
+          <option value="Revisar ubicación" ${act==='Revisar ubicación'?'selected':''}>Revisar ubicación</option>
+        </select>
+      </td>
+      <td><input type="text" style="height:28px; font-size:12px;" placeholder="Nota..." value="${esc(x.invNote||'')}" onchange="setInvNote('${x.id}', this.value)"></td>
+    </tr>`;
+  }).join('');
+}
+
+function setInvPart(id, field, v) {
+  const i = items.findIndex(x => x.id === id);
+  if (i >= 0) {
+    const clean = String(v).trim().replace(',', '.');
+    items[i][field] = clean === '' ? null : (parseFloat(clean) || 0);
+    saveStore(); renderAll();
+  }
+}
+
+function addManualPrecountBm() {
+  const ref = document.getElementById('invNewBm').value.trim();
+  const desc = document.getElementById('invNewDesc').value.trim();
+  const loc = document.getElementById('invNewLoc').value.trim() || 'SV01-08S-06';
+  if (!ref || !desc) return;
+  items.unshift({
+    id: `pre_${Date.now()}_${ref}`, seccion: 'ES03', ref, ean: '', desc, prov: 'MANUAL',
+    leadTime: 15, fechaAvs: '', topApro: 0, smpt: 0, smptManual: true,
+    stockMM: 0, ubicacion: loc, stockEWM: 0, stockRA01: 0, ra01Adjusted: false,
+    vM3: 0, vM2: 0, vM1: 0, vM: 0, pedidoCurso: 0,
+    avsAction: '', invSV: null, invRA01: null, invNote: '', invAction: '',
+    placement: 'lineal', manualOrderQty: null, orderType: 'Reposición',
+    roturaMarcada: false, accionRotura: '', salesActionNote: ''
+  });
+  document.getElementById('invNewBm').value = '';
+  document.getElementById('invNewDesc').value = '';
+  saveStore(); syncSelects(); renderAll();
+}
+
+function setInvAction(id, v) { const i = items.findIndex(x => x.id === id); if (i >= 0) { items[i].invAction = v; saveStore(); renderAll(); } }
+function setInvNote(id, v) { const i = items.findIndex(x => x.id === id); if (i >= 0) { items[i].invNote = v; saveStore(); } }
+function clearInv() { items.forEach(x => { x.invSV = null; x.invRA01 = null; x.invAction = ''; x.invNote = ''; }); saveStore(); renderAll(); }
+
+function printHorizontalPrecount() {
+  precountSheetMode = true;
+  renderInventario();
+  const box = document.getElementById('printPrecountBox');
+  box.classList.add('print-target');
+  window.print();
+  setTimeout(() => {
+    box.classList.remove('print-target');
+    precountSheetMode = false;
+    renderInventario();
+  }, 450);
+}
+
+function exportInvCSV() {
+  const lines = [['BM','Ubicación','Descripción','Solex','EWM','Real SV','Real RA01','Total','Diferencia','Acción','Nota'].join(';')];
+  enrichList(getScopedRawItems()).forEach(x => {
+    lines.push([x.ref,x.ubicacion,`"${x.desc.replace(/"/g,'""')}"`,x.stockSolex,x.stockEWM,formatIntDefault(x.invSV),formatIntDefault(x.invRA01),x.hasInvCount?formatIntDefault(x.invTotal):'',x.hasInvCount?(x.invTotal-x.stockSolex):'',`"${(x.invAction||'').replace(/"/g,'""')}"`,`"${(x.invNote||'').replace(/"/g,'""')}"`].join(';'));
+  });
+  dlCsv(lines, `inventario_es03_${todayStr()}.csv`);
+}
+
+function exportInvDiffCSV() {
+  const diffs = enrichList(getScopedRawItems()).filter(x => x.hasInvCount && x.invTotal !== x.stockSolex);
+  if (!diffs.length) { alert('No hay diferencias registradas.'); return; }
+  const lines = [['BM','Ubicación','Descripción','Solex','Real SV','Real RA01','Total','Diferencia','Acción','Nota'].join(';')];
+  diffs.forEach(x => lines.push([x.ref,x.ubicacion,`"${x.desc.replace(/"/g,'""')}"`,x.stockSolex,formatIntDefault(x.invSV),formatIntDefault(x.invRA01),formatIntDefault(x.invTotal),(x.invTotal-x.stockSolex),`"${(x.invAction||'').replace(/"/g,'""')}"`,`"${(x.invNote||'').replace(/"/g,'""')}"`].join(';')));
+  dlCsv(lines, `diferencias_inventario_es03_${todayStr()}.csv`);
+}
+
+function sortPed(f) {
+  if (pedSort === f) pedAsc = !pedAsc;
+  else { pedSort = f; pedAsc = true; }
+  renderPedidos();
+}
+
+function renderPedidos() {
+  const prov = document.getElementById('pedProv').value;
+  const q = document.getElementById('pedSearch').value.trim().toLowerCase();
+  document.getElementById('pedDate').textContent = new Date().toLocaleDateString('es-ES');
+
+  const all = enrichList(getScopedRawItems()).filter(x => {
+    if (prov && x.prov !== prov) return false;
+    if (q && !`${x.ref} ${x.ean} ${x.desc} ${x.prov}`.toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => {
+    let va = a[pedSort], vb = b[pedSort];
+    if (typeof va === 'string') return pedAsc ? va.localeCompare(vb, 'es', { sensitivity: 'base' }) : vb.localeCompare(va, 'es', { sensitivity: 'base' });
+    return va < vb ? (pedAsc ? -1 : 1) : (va > vb ? (pedAsc ? 1 : -1) : 0);
+  });
+
+  let activeLines = 0, totalUnits = 0;
+  document.getElementById('pedTbody').innerHTML = all.map(x => {
+    if (!x.isAvs && x.effPedQty > 0) { activeLines++; totalUnits += x.effPedQty; }
+    const cobActTxt = x.cobAct >= 999 ? '∞' : x.cobAct + 'd';
+    const cobProjTxt = x.cobProjDirect >= 999 ? '∞' : x.cobProjDirect + 'd';
+    const oType = x.orderType || 'Reposición';
+
+    const typeCell = x.isAvs
+      ? '<span class="tag t-purple">AVS · Bloqueado</span>'
+      : `<select class="mutating-select" style="height:26px; font-size:11px; border-radius:6px;" onchange="setOrderType('${x.id}', this.value)">
+          <option value="Reposición" ${oType==='Reposición'?'selected':''}>Reposición</option>
+          <option value="Cabecera" ${oType==='Cabecera'?'selected':''}>Cabecera</option>
+          <option value="Acción comercial" ${oType==='Acción comercial'?'selected':''}>Acción comercial</option>
+          <option value="Pedido cliente" ${oType==='Pedido cliente'?'selected':''}>Pedido cliente</option>
+        </select>`;
+
+    const qtyCell = x.isAvs
+      ? '<span class="tag t-gray">0</span>'
+      : `<input type="number" class="in-num no-print" min="0" value="${x.effPedQty}" oninput="setDirectPedQty('${x.id}', this.value)">`;
+
+    return `<tr>
+      <td>${bmWidget(x.ref, x.id)}</td>
+      <td><div style="font-weight:500;">${esc(x.desc)}</div><div class="header-sub">${esc(x.prov)}</div></td>
+      <td>${typeCell}</td>
+      <td class="num" style="font-weight:600;">${x.smptEff}</td>
+      <td class="num" style="color:var(--green-ink); font-weight:600;">${x.stockSeg}</td>
+      <td class="num" style="font-weight:600;">${x.stockSolex}</td>
+      <td class="num">${x.pedidoCurso > 0 ? `<span class="tag t-blue">+${x.pedidoCurso}</span>` : '0'}</td>
+      <td class="num"><span class="tag t-gray">${x.isAvs ? 0 : x.sugQty}</span></td>
+      <td class="num">${qtyCell}</td>
+      <td><span class="tag t-teal">${esc(x.recDateEst)}</span></td>
+      <td class="num"><span class="tag ${x.esRuptura?'t-red':'t-green'}">${cobActTxt}</span></td>
+      <td class="num"><span class="tag ${x.effPedQty > 0 ? 't-blue' : 't-gray'}" id="pedCobP_${x.id}">${cobProjTxt}</span></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('pedSummary').textContent = `${activeLines} refs · ${totalUnits} uds`;
+}
+
+function setDirectPedQty(id, v) {
+  const i = items.findIndex(x => x.id === id);
+  if (i < 0) return;
+  const qty = v === '' ? 0 : Math.max(0, parseInt(v, 10) || 0);
+  items[i].manualOrderQty = v === '' ? null : qty;
+  saveStore();
+
+  const all = enrichList(getScopedRawItems());
+  const en = all.find(x => x.id === id);
+  if (en) {
+    const txt = en.cobProjDirect >= 999 ? '∞' : en.cobProjDirect + 'd';
+    ['pedCobP_' + id, 'rotCobP_' + id].forEach(elId => {
+      const b = document.getElementById(elId);
+      if (b) b.textContent = txt;
+    });
+  }
+  updateBadges(all);
+  let activeLines = 0, totalUnits = 0;
+  all.forEach(x => { if (!x.isAvs && x.effPedQty > 0) { activeLines++; totalUnits += x.effPedQty; } });
+  const sumEl = document.getElementById('pedSummary');
+  if (sumEl) sumEl.textContent = `${activeLines} refs · ${totalUnits} uds`;
+}
+
+function setOrderType(id, v) { const i = items.findIndex(x => x.id === id); if (i >= 0) { items[i].orderType = v; saveStore(); } }
+function clearOverrides() { items.forEach(x => { x.manualOrderQty = null; }); saveStore(); renderAll(); }
+
+function addManualBm() {
+  const ref = document.getElementById('newBmRef').value.trim();
+  const desc = document.getElementById('newBmDesc').value.trim();
+  const prov = document.getElementById('newBmProv').value.trim() || 'MANUAL';
+  const oType = document.getElementById('newBmType').value || 'Reposición';
+  const qty = Math.max(1, parseInt(document.getElementById('newBmQty').value, 10) || 1);
+  if (!ref || !desc) { alert('Indica BM y descripción.'); return; }
+  items.unshift({
+    id: `man_${Date.now()}_${ref}`, seccion: 'ES03', ref, ean: '', desc, prov,
+    leadTime: 15, fechaAvs: '', smpt: 0, smptManual: true,
+    stockMM: 0, ubicacion: 'SV01-08S-06', stockEWM: 0, stockRA01: 0, ra01Adjusted: false,
+    vM3: 0, vM2: 0, vM1: 0, vM: 0, pedidoCurso: 0,
+    avsAction: '', invSV: null, invRA01: null, invNote: '', invAction: '',
+    placement: 'lineal', manualOrderQty: qty, orderType: oType,
+    roturaMarcada: false, accionRotura: '', salesActionNote: ''
+  });
+  document.getElementById('newBmRef').value = '';
+  document.getElementById('newBmDesc').value = '';
+  saveStore(); syncSelects(); renderAll();
+}
+
+function exportPedidoCSV() {
+  const prov = document.getElementById('pedProv').value;
+  const r = enrichList(getScopedRawItems()).filter(x => !x.isAvs && (!prov || x.prov === prov) && x.effPedQty > 0);
+  if (!r.length) { alert('No hay cantidades > 0 para exportar.'); return; }
+  const lines = [['BM','Descripción','Proveedor','Tipo','SMPT','Seguridad','Solex','En Curso','Pedir','Recepción Est.','Cob. +Ped.'].join(';')];
+  r.forEach(x => lines.push([x.ref,`"${x.desc.replace(/"/g,'""')}"`,`"${x.prov.replace(/"/g,'""')}"`,x.orderType||'Reposición',x.smptEff,x.stockSeg,x.stockSolex,x.pedidoCurso,x.effPedQty,`"${x.recDateEst}"`,x.cobProjDirect+'d'].join(';')));
+  dlCsv(lines, `pedido_es03_${todayStr()}.csv`);
+}
+
+function printPedidoPdf() {
+  const box = document.getElementById('printPedidoBox');
+  box.classList.add('print-target');
+  window.print();
+  setTimeout(() => box.classList.remove('print-target'), 400);
+}
+
+function emailPedido() {
+  const prov = document.getElementById('pedProv').value;
+  const r = enrichList(getScopedRawItems()).filter(x => !x.isAvs && (!prov || x.prov === prov) && x.effPedQty > 0);
+  if (!r.length) { alert('No hay cantidades > 0 para enviar.'); return; }
+  const to = document.getElementById('pedMail').value.trim();
+  const sub = encodeURIComponent(`Pedido Sección ES03 · ${new Date().toLocaleDateString('es-ES')}`);
+  const body = ['Propuesta de Pedido ES03:', ''].concat(r.map(x => `- ${x.ref} | ${x.desc} [${x.orderType||'Reposición'}]: ${x.effPedQty} uds (Rec. est.: ${x.recDateEst})`)).join('\n');
+  window.location.href = `mailto:${encodeURIComponent(to)}?subject=${sub}&body=${encodeURIComponent(body)}`;
+}
+
+function renderAvs() {
+  const avs = enrichList(getScopedRawItems()).filter(x => x.isAvs);
+  const el = document.getElementById('avsContent');
+  if (!avs.length) {
+    el.innerHTML = '<div style="text-align:center; padding:20px; color:var(--ink-2);">Sin artículos AVS en este ámbito.</div>';
+    return;
+  }
+  el.innerHTML = `<div class="cards">` + avs.map(x => `
+    <div class="item-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <span class="tag t-purple">Fecha AVS: ${esc(x.fechaAvs)}</span>
+        ${bmWidget(x.ref, x.id)}
+      </div>
+      <div style="font-weight:600; font-size:13.5px; margin:6px 0 3px;">${esc(x.desc)}</div>
+      <div class="header-sub">Rack: <strong class="mono">${esc(x.ubicacion)}</strong> · Solex: <strong>${x.stockSolex}u</strong> · RA01: <strong>${x.stockRA01}u</strong></div>
+      <div style="margin-top:8px;">
+        <select class="mutating-select" style="height:28px; font-size:11.5px; margin-bottom:6px;" onchange="setAvsAction('${x.id}', this.value)">
+          <option value="" ${!x.avsAction?'selected':''}>Seleccionar acción AVS...</option>
+          <option value="Pasar a cabecera / zona liquidación" ${x.avsAction==='Pasar a cabecera / zona liquidación'?'selected':''}>Pasar a cabecera / zona liquidación</option>
+          <option value="Ofrecer como alternativa económica a instalador" ${x.avsAction==='Ofrecer como alternativa económica a instalador'?'selected':''}>Ofrecer como alternativa económica</option>
+          <option value="Agotar últimas unidades y retirar fleje" ${x.avsAction==='Agotar últimas unidades y retirar fleje'?'selected':''}>Agotar últimas uds y retirar fleje</option>
+          <option value="Devolución / regularización" ${x.avsAction==='Devolución / regularización'?'selected':''}>Devolución / regularización</option>
+        </select>
+        <input type="text" style="height:28px; font-size:12px;" placeholder="Detalle de acción..." value="${esc(x.avsAction||'')}" onchange="setAvsAction('${x.id}', this.value)">
+      </div>
+    </div>
+  `).join('') + `</div>`;
+}
+
+function setAvsAction(id, v) { const i = items.findIndex(x => x.id === id); if (i >= 0) { items[i].avsAction = v; saveStore(); renderAll(); } }
+
+function exportAvsCSV() {
+  const avs = enrichList(getScopedRawItems()).filter(x => x.isAvs);
+  if (!avs.length) { alert('No hay artículos AVS.'); return; }
+  const lines = [['BM','Descripción','Rack','Fecha AVS','Stock Solex','RA01','Acción'].join(';')];
+  avs.forEach(x => lines.push([x.ref,`"${x.desc.replace(/"/g,'""')}"`,x.ubicacion,x.fechaAvs,x.stockSolex,x.stockRA01,`"${(x.avsAction||'').replace(/"/g,'""')}"`].join(';')));
+  dlCsv(lines, `avs_es03_${todayStr()}.csv`);
+}
+
+function renderTareas() {
+  document.getElementById('tasksDate').textContent = new Date().toLocaleDateString('es-ES');
+
+  document.getElementById('teamRolesGrid').innerHTML = team.map((m, idx) => `
+    <div class="member-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:13px;">${esc(m.name)}</strong>
+        <select class="mutating-select" style="width:auto; height:24px; font-size:10.5px; padding:0 6px; border-radius:6px;" onchange="updateTeamMember(${idx}, 'shift', this.value)">
+          <option value="Turno Mañana" ${m.shift==='Turno Mañana'?'selected':''}>Mañana</option>
+          <option value="Turno Partido" ${m.shift==='Turno Partido'?'selected':''}>Partido</option>
+          <option value="Turno Tarde" ${m.shift==='Turno Tarde'?'selected':''}>Tarde</option>
+        </select>
+      </div>
+      <input type="text" style="height:26px; font-size:11.5px;" value="${esc(m.role)}" placeholder="Rol..." onchange="updateTeamMember(${idx}, 'role', this.value)">
+      <input type="text" class="mono" style="height:24px; font-size:11px;" value="${esc(m.rack)}" placeholder="Rack..." onchange="updateTeamMember(${idx}, 'rack', this.value)">
+    </div>
+  `).join('');
+
+  const total = tasks.length;
+  const done = tasks.filter(t => t.done).length;
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  document.getElementById('tasksProgressTag').textContent = `${done} / ${total} (${pct}%)`;
+  document.getElementById('tasksProgressBar').style.width = `${pct}%`;
+
+  const shifts = ['Turno Mañana', 'Turno Partido', 'Turno Tarde'];
+  document.getElementById('tasksColumns').innerHTML = shifts.map(sh => {
+    const list = tasks.filter(t => t.shift === sh);
+    return `<div class="card">
+      <div class="card-head">
+        <h2 class="card-title">${esc(sh)}</h2>
+        <span class="tag t-gray">${list.filter(x=>x.done).length}/${list.length}</span>
+      </div>
+      ${list.map(t => `
+        <div class="task-row ${t.done ? 'done' : ''}">
+          <div style="display:flex; align-items:flex-start; gap:8px;">
+            <input type="checkbox" class="task-check" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')">
+            <div>
+              <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:3px;">
+                <span class="tag t-blue">${esc(t.person)}</span>
+                <span class="tag t-gray mono">${esc(t.rack)}</span>
+              </div>
+              <div class="task-txt" style="font-size:12.5px; font-weight:500;">${esc(t.text)}</div>
+            </div>
+          </div>
+          <button type="button" class="copy-sq" title="Eliminar" onclick="deleteTask('${t.id}')">×</button>
+        </div>
+      `).join('') || '<div class="header-sub">Sin tareas en este turno.</div>'}
+    </div>`;
+  }).join('');
+}
+
+function updateTeamMember(idx, field, val) { if (team[idx]) { team[idx][field] = val; saveTeam(); } }
+function resetTeamRoles() { team = JSON.parse(JSON.stringify(DEFAULT_TEAM)); saveTeam(); renderTareas(); }
+function toggleTask(id) { const i = tasks.findIndex(t => t.id === id); if (i >= 0) { tasks[i].done = !tasks[i].done; saveTasks(); renderAll(); } }
+
+function addCustomTask() {
+  const shift = document.getElementById('newTaskShift').value;
+  const rack = document.getElementById('newTaskRack').value || 'SV01-08S-06';
+  const person = document.getElementById('newTaskPerson').value || 'Carlos';
+  const text = document.getElementById('newTaskText').value.trim();
+  if (!text) return;
+  tasks.push({ id: `tk_${Date.now()}`, shift, rack, person, text, done: false });
+  document.getElementById('newTaskText').value = '';
+  saveTasks(); renderAll();
+}
+
+function deleteTask(id) { tasks = tasks.filter(t => t.id !== id); saveTasks(); renderAll(); }
+function resetDailyTasks() { tasks.forEach(t => { t.done = false; }); saveTasks(); renderAll(); }
+
+function renderVentas() {
+  const all = enrichList(getScopedRawItems());
+  const pot = all.filter(x => x.salesCat === 'potenciar');
+  const rec = all.filter(x => x.salesCat === 'recuperar');
+  const din = all.filter(x => x.salesCat === 'dinamizar');
+  const liq = all.filter(x => x.salesCat === 'liquidar');
+
+  document.getElementById('ventasKpis').innerHTML = `
+    <div class="g-tile" style="background:var(--card);" onclick="setVentasFilter('potenciar')"><div class="g-title">Potenciar</div><div class="g-num" style="color:var(--green-ink)">${pot.length}</div><div class="g-meta">Alta rotación / cabecera</div></div>
+    <div class="g-tile" style="background:var(--card);" onclick="setVentasFilter('recuperar')"><div class="g-title">Recuperar</div><div class="g-num" style="color:var(--amber-ink)">${rec.length}</div><div class="g-meta">Caída M1 vs previo</div></div>
+    <div class="g-tile" style="background:var(--card);" onclick="setVentasFilter('dinamizar')"><div class="g-title">Dinamizar</div><div class="g-num" style="color:var(--blue)">${din.length}</div><div class="g-meta">Rotación baja/estable</div></div>
+    <div class="g-tile" style="background:var(--card);" onclick="setVentasFilter('liquidar')"><div class="g-title">Liquidar / Auditar</div><div class="g-num" style="color:var(--red-ink)">${liq.length}</div><div class="g-meta">0 ventas / AVS</div></div>
+  `;
+
+  const flt = document.getElementById('ventasActionFilter').value;
+  const list = all.filter(x => flt === 'all' || x.salesCat === flt).sort((a, b) => b.sum3 - a.sum3);
+
+  document.getElementById('ventasTbody').innerHTML = list.map(x => {
+    const badgeMap = {
+      potenciar: '<span class="tag t-green">Potenciar</span>',
+      recuperar: '<span class="tag t-amber">Recuperar</span>',
+      dinamizar: '<span class="tag t-blue">Dinamizar</span>',
+      liquidar: '<span class="tag t-red">Liquidar</span>'
+    };
+    return `<tr>
+      <td>${bmWidget(x.ref, x.id)}</td>
+      <td><div style="font-weight:600;">${esc(x.desc)}</div><div class="header-sub mono">${esc(x.ubicacion)}</div></td>
+      <td class="num">${x.vM3}</td>
+      <td class="num">${x.vM2}</td>
+      <td class="num">${x.vM1}</td>
+      <td class="num" style="font-weight:700; color:var(--blue);">${x.vM}</td>
+      <td class="num">${x.medAj.toFixed(1)}</td>
+      <td class="num" style="font-weight:600;">${x.stockSolex}</td>
+      <td>${badgeMap[x.salesCat]} <span class="header-sub">${esc(x.salesDiag)}</span></td>
+      <td style="font-size:12px; font-weight:500;">${esc(x.salesAction)}</td>
+      <td><input type="text" style="height:28px; font-size:12px;" placeholder="Nota..." value="${esc(x.salesActionNote||'')}" onchange="setSalesNote('${x.id}', this.value)"></td>
+    </tr>`;
+  }).join('');
+}
+
+function setVentasFilter(cat) { document.getElementById('ventasActionFilter').value = cat; renderVentas(); }
+function setSalesNote(id, v) { const i = items.findIndex(x => x.id === id); if (i >= 0) { items[i].salesActionNote = v; saveStore(); } }
+
+function exportVentasPlanCSV() {
+  const all = enrichList(getScopedRawItems());
+  const lines = [['BM','Descripción','Rack','M3','M2','M1','MM','Media','Solex','Categoría','Diagnóstico','Acción','Nota'].join(';')];
+  all.forEach(x => lines.push([x.ref,`"${x.desc.replace(/"/g,'""')}"`,x.ubicacion,x.vM3,x.vM2,x.vM1,x.vM,x.medAj.toFixed(1).replace('.',','),x.stockSolex,x.salesCat,`"${x.salesDiag}"`,`"${x.salesAction}"`,`"${(x.salesActionNote||'').replace(/"/g,'""')}"`].join(';')));
+  dlCsv(lines, `plan_ventas_es03_${todayStr()}.csv`);
+}
+
+function openModal(id) {
+  const it = enrichList(items).find(x => x.id === id);
+  if (!it) return;
+  activeId = id;
+  document.getElementById('mBmTag').textContent = it.ref;
+  document.getElementById('mLocTag').textContent = it.ubicacion || '—';
+  document.getElementById('mDesc').textContent = it.desc;
+  document.getElementById('mProv').textContent = it.prov;
+  document.getElementById('mSolex').textContent = it.stockSolex;
+  document.getElementById('mEwmRa').textContent = `${it.stockEWM} / ${it.stockRA01}`;
+  document.getElementById('mRecEst').textContent = it.recDateEst;
+  document.getElementById('mSalesHist').textContent = `${it.vM3} / ${it.vM2} / ${it.vM1}`;
+  document.getElementById('mMmVal').textContent = `${it.vM} u`;
+  document.getElementById('mCobVal').textContent = it.cobAct >= 999 ? '∞' : `${it.cobAct}d`;
+  document.getElementById('mSmpt').value = it.smptEff || 0;
+  document.getElementById('mZone').value = it.placement || 'lineal';
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); activeId = null; }
+
+function saveModal() {
+  if (!activeId) return;
+  const i = items.findIndex(x => x.id === activeId);
+  if (i >= 0) {
+    items[i].smpt = Math.max(0, parseInt(document.getElementById('mSmpt').value, 10) || 0);
+    items[i].smptManual = true;
+    items[i].placement = document.getElementById('mZone').value;
+    saveStore(); renderAll();
+  }
+  closeModal();
+}
+
+function parseNum(v) {
+  if (v === null || v === undefined) return 0;
+  const s = String(v).trim();
+  if (!s) return 0;
+  if (s.endsWith('-')) return -parseFloat(s.slice(0, -1).replace(',', '.')) || 0;
+  return parseFloat(s.replace(',', '.')) || 0;
+}
+
+function parseSingleFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        let rows = [];
+        if (file.name.toLowerCase().endsWith('.csv') || typeof XLSX === 'undefined') {
+          const buf = new Uint8Array(e.target.result);
+          let txt = new TextDecoder('utf-8').decode(buf);
+          if (txt.includes('\uFFFD')) txt = new TextDecoder('iso-8859-1').decode(buf);
+          const firstLine = txt.split(/\r?\n/)[0] || '';
+          const sep = firstLine.split(';').length >= firstLine.split(',').length ? ';' : ',';
+          const lines = txt.split(/\r?\n/).filter(l => l.trim());
+          if (!lines.length) { resolve([]); return; }
+          const hdrs = lines[0].split(sep).map(h => h.trim().replace(/^"|"$/g, ''));
+          rows = lines.slice(1).map(l => {
+            const cs = l.split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+            const o = {}; hdrs.forEach((h, idx) => { o[h] = cs[idx] !== undefined ? cs[idx] : ''; });
+            return o;
+          });
+        } else {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+        }
+        resolve(rows);
+      } catch (err) { reject(new Error(file.name + ': ' + err.message)); }
+    };
+    reader.onerror = () => reject(new Error('Error leyendo ' + file.name));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+async function handleImport(ev, appendMode = true) {
+  const files = Array.from(ev.target.files || []);
+  if (!files.length) return;
+  try {
+    const allParsed = await Promise.all(files.map(f => parseSingleFile(f)));
+    const rawRows = allParsed.flat();
+    if (!rawRows.length) { alert('Archivos vacíos.'); ev.target.value = ''; return; }
+    const nextMap = new Map();
+    if (appendMode) items.forEach(x => { nextMap.set(String(x.ref || x.id).trim(), x); });
+    rawRows.forEach((r, idx) => {
+      const ref = String(r['Referencia'] || r['Artículo'] || r['Codigo'] || r['BM'] || '').trim();
+      const desc = String(r['Descripción'] || '').trim();
+      if (!ref && !desc) return;
+      const key = ref || `row_${Date.now()}_${idx}`;
+      const prev = nextMap.get(key) || {};
+      const stMM = parseNum(r['Stock disponible MM'] ?? r['Stock Solex'] ?? 0);
+      const stEWM = parseNum(r['Stock de ubicación fija EWM'] ?? r['EWM'] ?? 0);
+      const defRa01 = stMM > 0 ? Math.round(Math.max(0, stMM - Math.max(0, stEWM))) : 0;
+      nextMap.set(key, {
+        id: prev.id || `obr_${Date.now()}_${idx}_${ref}`,
+        seccion: String(r['Sección'] || prev.seccion || 'ES03').trim(),
+        ref,
+        ean: String(r['EAN'] || prev.ean || '').trim(),
+        desc: String(r['Descripción'] || prev.desc || '').trim(),
+        prov: String(r['Proveedor'] || prev.prov || '').trim(),
+        leadTime: parseInt(r['Plazo de Entrega'] || prev.leadTime || 15, 10) || 15,
+        fechaAvs: String(r['Fecha AVS'] || '').trim(),
+        smpt: parseInt(r['SMPT'] || prev.smpt || 0, 10) || 0,
+        smptManual: Boolean(prev.smptManual),
+        stockMM: stMM,
+        ubicacion: String(r['Ubicación fija'] || r['Ubicación'] || prev.ubicacion || '').trim(),
+        stockEWM: stEWM,
+        stockRA01: prev.ra01Adjusted ? prev.stockRA01 : defRa01,
+        ra01Adjusted: Boolean(prev.ra01Adjusted),
+        vM3: parseNum(r['Ventas M-3'] ?? r['M-3'] ?? 0),
+        vM2: parseNum(r['Ventas M-2'] ?? r['M-2'] ?? 0),
+        vM1: parseNum(r['Ventas M-1'] ?? r['M-1'] ?? 0),
+        vM: parseNum(r['Ventas M'] ?? r['MM'] ?? 0),
+        pedidoCurso: parseNum(r['Total Pedido en Curso'] ?? 0),
+        avsAction: prev.avsAction || '',
+        invSV: prev.invSV ?? null,
+        invRA01: prev.invRA01 ?? null,
+        invAction: prev.invAction || '',
+        invNote: prev.invNote || '',
+        placement: prev.placement || 'lineal',
+        manualOrderQty: prev.manualOrderQty ?? null,
+        orderType: prev.orderType || 'Reposición',
+        roturaMarcada: Boolean(prev.roturaMarcada),
+        accionRotura: prev.accionRotura || '',
+        salesActionNote: prev.salesActionNote || ''
+      });
+    });
+    items = Array.from(nextMap.values());
+    if (appendMode) importBatchCount += files.length;
+    else importBatchCount = 0;
+    saveStore(); syncSelects(); renderAll();
+    alert(`Cargados ${files.length} archivo(s). Total: ${items.length} refs.`);
+  } catch (err) { alert('Error: ' + err.message); }
+  ev.target.value = '';
+}
+
+function dlCsv(lines, name) {
+  const b = new Blob(["\uFEFF" + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b);
+  a.download = name;
+  a.click();
+}
+
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+const ENTRADAS_KEY = 'obramat_es03_entradas_v21';
+const INITIAL_ENTRADAS = [{"id":"ent_0","almacen":"37","sec":"3","t":"E","pedido":"1761739640","urgente":"N","ruptura":"S","proveedor":"464900-DISTRIBUCIONES SOLAR","ejecucionPedido":"19/10/2026","previstoEntrega":"03/11/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"04971347964","agencia":"Dachser Spain","paq":0,"pal":2,"checked":false,"nota":""},{"id":"ent_1","almacen":"37","sec":"3","t":"E","pedido":"1805441341","urgente":"N","ruptura":"S","proveedor":"465610-MANUFACTURAS DIFAIR","ejecucionPedido":"16/11/2026","previstoEntrega":"09/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"999936518338","agencia":"CBL VILAFRANCA - TRANSPORTS GUIXÀ, S.L.","paq":0,"pal":1,"checked":false,"nota":""},{"id":"ent_2","almacen":"37","sec":"3","t":"E","pedido":"1805453418","urgente":"N","ruptura":"N","proveedor":"118301-AZUQUECA","ejecucionPedido":"19/11/2026","previstoEntrega":"07/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"01062621","agencia":"","paq":2,"pal":1,"checked":false,"nota":""},{"id":"ent_3","almacen":"37","sec":"3","t":"E","pedido":"1805461474","urgente":"N","ruptura":"N","proveedor":"465590-HAGER SISTEMAS SA","ejecucionPedido":"20/11/2026","previstoEntrega":"15/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"04971338427","agencia":"Dachser Spain","paq":1,"pal":0,"checked":false,"nota":""},{"id":"ent_4","almacen":"37","sec":"3","t":"E","pedido":"1805475849","urgente":"N","ruptura":"S","proveedor":"459460-ZIMAKLIMA SL","ejecucionPedido":"25/11/2026","previstoEntrega":"11/12/2026","solicitudCita":"09/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"125708800","agencia":"Xpo Transport Solutions Spain","paq":0,"pal":1,"checked":false,"nota":""},{"id":"ent_5","almacen":"37","sec":"3","t":"E","pedido":"1805479326","urgente":"N","ruptura":"N","proveedor":"118301-AZUQUECA","ejecucionPedido":"26/11/2026","previstoEntrega":"14/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"01062621","agencia":"","paq":10,"pal":3,"checked":false,"nota":""},{"id":"ent_6","almacen":"37","sec":"3","t":"E","pedido":"1805485108","urgente":"N","ruptura":"S","proveedor":"460090-COND ELECT REVI (03)","ejecucionPedido":"27/11/2026","previstoEntrega":"16/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"01062621","agencia":"","paq":1,"pal":1,"checked":false,"nota":""},{"id":"ent_7","almacen":"37","sec":"3","t":"E","pedido":"1805489812","urgente":"N","ruptura":"N","proveedor":"455990-SCHNEIDER ESPANA SA","ejecucionPedido":"30/11/2026","previstoEntrega":"16/12/2026","solicitudCita":"02/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"0848066425","agencia":"Dhl Parcel Iberia","paq":7,"pal":0,"checked":false,"nota":""},{"id":"ent_8","almacen":"37","sec":"3","t":"E","pedido":"1805491766","urgente":"N","ruptura":"N","proveedor":"460320-SOLERA (03)","ejecucionPedido":"30/11/2026","previstoEntrega":"16/12/2026","solicitudCita":"03/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"964633073","agencia":"REDUR","paq":6,"pal":0,"checked":false,"nota":""},{"id":"ent_9","almacen":"37","sec":"3","t":"E","pedido":"1805496253","urgente":"N","ruptura":"S","proveedor":"455520-LUMSEVI 2016 S L U","ejecucionPedido":"01/12/2026","previstoEntrega":"17/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"999936505814","agencia":"CBL VILAFRANCA - TRANSPORTS GUIXÀ, S.L.","paq":3,"pal":0,"checked":false,"nota":""},{"id":"ent_10","almacen":"37","sec":"3","t":"E","pedido":"1805503600","urgente":"N","ruptura":"N","proveedor":"921000-ADEOSERVICES FOS ELE","ejecucionPedido":"02/12/2026","previstoEntrega":"11/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"01062621","agencia":"","paq":2,"pal":2,"checked":false,"nota":""},{"id":"ent_11","almacen":"37","sec":"3","t":"E","pedido":"1805503772","urgente":"N","ruptura":"S","proveedor":"455990-SCHNEIDER ESPANA SA","ejecucionPedido":"02/12/2026","previstoEntrega":"18/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"0848140655","agencia":"Dhl Parcel Iberia","paq":4,"pal":0,"checked":false,"nota":""},{"id":"ent_12","almacen":"37","sec":"3","t":"E","pedido":"1805506111","urgente":"N","ruptura":"S","proveedor":"460320-SOLERA (03)","ejecucionPedido":"02/12/2026","previstoEntrega":"18/12/2026","solicitudCita":"03/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"964743358","agencia":"REDUR","paq":5,"pal":0,"checked":false,"nota":""},{"id":"ent_13","almacen":"37","sec":"3","t":"E","pedido":"1805509983","urgente":"N","ruptura":"N","proveedor":"458020-LEDS C4 SA","ejecucionPedido":"03/12/2026","previstoEntrega":"16/12/2026","solicitudCita":"02/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"2541819440","agencia":"Dhl Parcel Iberia","paq":1,"pal":0,"checked":false,"nota":""},{"id":"ent_14","almacen":"37","sec":"3","t":"E","pedido":"1805511836","urgente":"N","ruptura":"N","proveedor":"510940-TOP CABLE S.A.","ejecucionPedido":"03/12/2026","previstoEntrega":"16/12/2026","solicitudCita":"10/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"999424004041","agencia":"TRANSDINA CARGO XXI, S.L.U.","paq":0,"pal":1,"checked":false,"nota":""},{"id":"ent_15","almacen":"37","sec":"3","t":"E","pedido":"1805515412","urgente":"N","ruptura":"S","proveedor":"459460-ZIMAKLIMA SL","ejecucionPedido":"04/12/2026","previstoEntrega":"22/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"125812881","agencia":"Xpo Transport Solutions Spain","paq":0,"pal":1,"checked":false,"nota":""},{"id":"ent_16","almacen":"37","sec":"3","t":"E","pedido":"1805522725","urgente":"N","ruptura":"S","proveedor":"458020-LEDS C4 SA","ejecucionPedido":"07/12/2026","previstoEntrega":"18/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"2541822010","agencia":"Dhl Parcel Iberia","paq":3,"pal":0,"checked":false,"nota":""},{"id":"ent_17","almacen":"37","sec":"3","t":"E","pedido":"1805523056","urgente":"N","ruptura":"N","proveedor":"458490-ABC CONFORT SLU","ejecucionPedido":"07/12/2026","previstoEntrega":"16/12/2026","solicitudCita":"14/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"60052614904","agencia":"","paq":0,"pal":1,"checked":false,"nota":""},{"id":"ent_18","almacen":"37","sec":"3","t":"E","pedido":"1805525444","urgente":"N","ruptura":"S","proveedor":"464900-DISTRIBUCIONES SOLAR","ejecucionPedido":"07/12/2026","previstoEntrega":"23/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"3310340560","agencia":"Dhl Parcel Iberia","paq":0,"pal":1,"checked":false,"nota":""},{"id":"ent_19","almacen":"37","sec":"3","t":"E","pedido":"1805528636","urgente":"N","ruptura":"N","proveedor":"921000-ADEOSERVICES FOS ELE","ejecucionPedido":"09/12/2026","previstoEntrega":"18/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"01062621","agencia":"","paq":2,"pal":2,"checked":false,"nota":""},{"id":"ent_20","almacen":"37","sec":"3","t":"E","pedido":"1805538475","urgente":"N","ruptura":"N","proveedor":"118301-AZUQUECA","ejecucionPedido":"10/12/2026","previstoEntrega":"15/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"01062621","agencia":"","paq":3,"pal":3,"checked":false,"nota":""},{"id":"ent_21","almacen":"37","sec":"3","t":"E","pedido":"1805542359","urgente":"N","ruptura":"S","proveedor":"118301-AZUQUECA","ejecucionPedido":"11/12/2026","previstoEntrega":"16/12/2026","solicitudCita":"15/12/2026","fechaSolicitada":"16/12/2026","fechaPlanificada":"16/12/2026","expedicion":"01062621","agencia":"","paq":2,"pal":1,"checked":false,"nota":""}];
+let entradas = [];
+let entSort = 'pedido';
+let entAsc = true;
+function loadEntradas() {
+  try { const raw = localStorage.getItem(ENTRADAS_KEY); if (raw) { const p = JSON.parse(raw); if (Array.isArray(p) && p.length) entradas = p; } } catch (e) {}
+  if (!entradas.length) { entradas = JSON.parse(JSON.stringify(INITIAL_ENTRADAS)); saveEntradas(); }
+}
+function saveEntradas() { try { localStorage.setItem(ENTRADAS_KEY, JSON.stringify(entradas)); } catch (e) {} }
+function syncEntradasSelects() {
+  const sel = document.getElementById('entAgencia'); if (!sel) return;
+  const prev = sel.value;
+  const agencias = [...new Set(entradas.map(x => String(x.agencia || '').trim()).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">Todas las agencias</option>' + agencias.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+  if (agencias.includes(prev)) sel.value = prev;
+}
+function updateEntradasBadge() {
+  const pill = document.getElementById('c_ent'); if (!pill) return;
+  const done = entradas.filter(x => x.checked).length;
+  pill.textContent = `${done}/${entradas.length}`;
+}
+function toggleEntradaCheck(id) {
+  const idx = entradas.findIndex(x => x.id === id);
+  if (idx >= 0) { entradas[idx].checked = !entradas[idx].checked; saveEntradas(); renderEntradas(); updateEntradasBadge(); }
+}
+function setEntradaNota(id, val) {
+  const idx = entradas.findIndex(x => x.id === id);
+  if (idx >= 0) { entradas[idx].nota = val; saveEntradas(); }
+}
+function setEntradaEstado(id, val) {
+  const idx = entradas.findIndex(x => x.id === id);
+  if (idx >= 0) { entradas[idx].estadoEntrada = val; saveEntradas(); renderEntradas(); }
+}
+function setEntradaResponsable(id, val) {
+  const idx = entradas.findIndex(x => x.id === id);
+  if (idx >= 0) { entradas[idx].responsableSistema = val; saveEntradas(); }
+}
+function resetEntradasChecklist() {
+  entradas.forEach(x => { x.checked = false; x.estadoEntrada = ''; x.responsableSistema = ''; });
+  saveEntradas(); renderEntradas(); updateEntradasBadge();
+}
+function resetEntradasFilters() {
+  document.getElementById('entSearch').value = '';
+  document.getElementById('entFilter').value = 'all';
+  document.getElementById('entAgencia').value = '';
+  renderEntradas();
+}
+function sortEnt(field) { if (entSort === field) entAsc = !entAsc; else { entSort = field; entAsc = true; } renderEntradas(); }
+function renderEntradas() {
+  syncEntradasSelects(); updateEntradasBadge();
+  const q = (document.getElementById('entSearch')?.value || '').trim().toLowerCase();
+  const flt = document.getElementById('entFilter')?.value || 'all';
+  const ag = document.getElementById('entAgencia')?.value || '';
+  const doneCount = entradas.filter(x => x.checked).length;
+  const pct = entradas.length > 0 ? Math.round((doneCount / entradas.length) * 100) : 0;
+  const bar = document.getElementById('entProgressBar'); if (bar) bar.style.width = `${pct}%`;
+  const totPaq = entradas.reduce((s, x) => s + (Number(x.paq) || 0), 0);
+  const totPal = entradas.reduce((s, x) => s + (Number(x.pal) || 0), 0);
+  const statsEl = document.getElementById('entStats'); if (statsEl) statsEl.textContent = `${doneCount}/${entradas.length} (${pct}%) · ${totPaq} Paq · ${totPal} Pal`;
+  const list = entradas.filter(x => {
+    const est = String(x.estadoEntrada || '');
+    const resp = String(x.responsableSistema || '');
+    if (q && !`${x.pedido} ${x.proveedor} ${x.expedicion} ${x.agencia} ${est} ${resp} ${x.nota}`.toLowerCase().includes(q)) return false;
+    if (flt === 'pending' && x.checked) return false;
+    if (flt === 'done' && !x.checked) return false;
+    if ((flt === 'Litigio' || flt === 'Falta mercancía' || flt === 'No controlado') && est !== flt) return false;
+    if (flt === 'ruptura' && String(x.ruptura || '').toUpperCase() !== 'S') return false;
+    if (flt === 'urgente' && String(x.urgente || '').toUpperCase() !== 'S') return false;
+    if (ag && String(x.agencia || '').trim() !== ag) return false;
+    return true;
+  }).sort((a, b) => {
+    let va = a[entSort], vb = b[entSort];
+    if (typeof va === 'boolean') return entAsc ? (va === vb ? 0 : va ? -1 : 1) : (va === vb ? 0 : va ? 1 : -1);
+    if (typeof va === 'number') return entAsc ? va - vb : vb - va;
+    return entAsc ? String(va || '').localeCompare(String(vb || ''), 'es') : String(vb || '').localeCompare(String(va || ''), 'es');
+  });
+  const tbody = document.getElementById('entTbody'); if (!tbody) return;
+  const staffOptions = ['Eric','Carlos','Rubén','Oscar','Julio','Ney','Nelson','Vanessa','Jesus','Jorge','Adri'];
+  tbody.innerHTML = list.map(x => {
+    const isRup = String(x.ruptura || '').toUpperCase() === 'S';
+    const isUrg = String(x.urgente || '').toUpperCase() === 'S';
+    const est = x.estadoEntrada || '';
+    const resp = x.responsableSistema || '';
+    return `<tr style="${x.checked ? 'opacity:0.72; background:var(--subtle);' : ''}">
+      <td><input type="checkbox" class="task-check" ${x.checked ? 'checked' : ''} onchange="toggleEntradaCheck('${x.id}')"></td>
+      <td class="mono">${esc(x.almacen)} · ${esc(x.sec)} · ${esc(x.t)}</td>
+      <td class="mono" style="font-weight:700;">${esc(x.pedido)}</td>
+      <td><span class="tag ${isUrg ? 't-red' : 't-gray'}">${esc(x.urgente || 'N')}</span></td>
+      <td><span class="tag ${isRup ? 't-red' : 't-green'}">${esc(x.ruptura || 'N')}</span></td>
+      <td style="font-weight:600;">${esc(x.proveedor)}</td>
+      <td class="mono">${esc(x.ejecucionPedido)}</td>
+      <td class="mono">${esc(x.previstoEntrega)}</td>
+      <td class="mono" style="font-weight:600;">${esc(x.fechaPlanificada)}</td>
+      <td class="mono">${esc(x.expedicion)}</td>
+      <td>${esc(x.agencia || '—')}</td>
+      <td class="num" style="font-weight:600;">${Number(x.paq) || 0}</td>
+      <td class="num" style="font-weight:700; color:var(--blue);">${Number(x.pal) || 0}</td>
+      <td>
+        <select class="mutating-select" style="height:28px; font-size:11.5px; border-radius:7px;" onchange="setEntradaEstado('${x.id}', this.value)">
+          <option value="" ${est===''?'selected':''}>Conforme / OK</option>
+          <option value="Litigio" ${est==='Litigio'?'selected':''}>Litigio</option>
+          <option value="Falta mercancía" ${est==='Falta mercancía'?'selected':''}>Falta mercancía</option>
+          <option value="No controlado" ${est==='No controlado'?'selected':''}>No controlado</option>
+        </select>
+      </td>
+      <td>
+        <select class="mutating-select" style="height:28px; font-size:11.5px; border-radius:7px;" onchange="setEntradaResponsable('${x.id}', this.value)">
+          <option value="" ${resp===''?'selected':''}>Sin asignar...</option>
+          ${staffOptions.map(p => `<option value="${esc(p)}" ${resp===p?'selected':''}>${esc(p)}</option>`).join('')}
+        </select>
+      </td>
+      <td><input type="text" style="height:28px; font-size:12px;" placeholder="Check / observación..." value="${esc(x.nota || '')}" onchange="setEntradaNota('${x.id}', this.value)"></td>
+    </tr>`;
+  }).join('');
+}
+async function handleEntradasCsvUpload(ev) {
+  const files = Array.from(ev.target.files || []); if (!files.length) return;
+  try {
+    const parsedLists = await Promise.all(files.map(f => parseSingleFile(f)));
+    const rows = parsedLists.flat();
+    if (!rows.length) { alert('El archivo de entradas está vacío.'); ev.target.value = ''; return; }
+    const mapped = rows.map((r, idx) => ({
+      id: `ent_${Date.now()}_${idx}`,
+      almacen: String(r['Código Almacén'] ?? r['Almacén'] ?? '37').trim(),
+      sec: String(r['Sec'] ?? '3').trim(),
+      t: String(r['T'] ?? 'E').trim(),
+      pedido: String(r['Nº Pedido'] ?? r['Pedido'] ?? '').trim(),
+      urgente: String(r['Urgente'] ?? 'N').trim(),
+      ruptura: String(r['Ruptura'] ?? 'N').trim(),
+      proveedor: String(r['Proveedor'] ?? '').trim(),
+      ejecucionPedido: String(r['Ejecución Pedido'] ?? '').trim(),
+      previstoEntrega: String(r['Previsto Entrega'] ?? '').trim(),
+      solicitudCita: String(r['Solicitud de Cita'] ?? '').trim(),
+      fechaSolicitada: String(r['Fecha Solicitada'] ?? '').trim(),
+      fechaPlanificada: String(r['Fecha Planificada'] ?? '').trim(),
+      expedicion: String(r['Nº Expedición'] ?? r['Expedición'] ?? '').trim(),
+      agencia: String(r['Agencia'] ?? '').trim(),
+      paq: parseNum(r['Paq'] ?? 0),
+      pal: parseNum(r['Pal'] ?? 0),
+      estadoEntrada: String(r['Estado / Incidencia'] ?? r['Estado'] ?? '').trim(),
+      responsableSistema: String(r['Repuesto / Volcado por'] ?? r['Responsable'] ?? '').trim(),
+      checked: false, nota: ''
+    })).filter(x => x.pedido || x.proveedor);
+    if (!mapped.length) { alert('No se encontraron filas válidas en el CSV.'); ev.target.value = ''; return; }
+    entradas = mapped; saveEntradas(); renderEntradas();
+    alert(`Cargadas ${entradas.length} entradas de mercancía.`);
+  } catch (err) { alert('Error al leer entradas: ' + err.message); }
+  ev.target.value = '';
+}
+function handleEntradasImageUpload(ev) {
+  const file = ev.target.files?.[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const box = document.getElementById('entImgPreviewBox');
+    const img = document.getElementById('entImgPreview');
+    const cap = document.getElementById('entImgCaption');
+    if (box && img && cap) { img.src = e.target.result; cap.textContent = `Captura cargada: ${file.name} (checklist activo abajo)`; box.style.display = 'block'; }
+  };
+  reader.readAsDataURL(file); ev.target.value = '';
+}
+function closeEntImgPreview() { const box = document.getElementById('entImgPreviewBox'); if (box) box.style.display = 'none'; }
+function exportEntradasCSV() {
+  if (!entradas.length) { alert('No hay entradas para exportar.'); return; }
+  const headers = ['Realizado','Código Almacén','Sec','T','Nº Pedido','Urgente','Ruptura','Proveedor','Ejecución Pedido','Previsto Entrega','Fecha Planificada','Nº Expedición','Agencia','Paq','Pal','Estado / Incidencia','Repuesto / Volcado por','Observación'];
+  const lines = [headers.join(';')];
+  entradas.forEach(x => { lines.push([x.checked ? 'SI' : 'NO', x.almacen, x.sec, x.t, x.pedido, x.urgente, x.ruptura, `"${String(x.proveedor || '').replace(/"/g,'""')}"`, x.ejecucionPedido, x.previstoEntrega, x.fechaPlanificada, x.expedicion, `"${String(x.agencia || '').replace(/"/g,'""')}"`, Number(x.paq) || 0, Number(x.pal) || 0, `"${String(x.estadoEntrada || '').replace(/"/g,'""')}"`, `"${String(x.responsableSistema || '').replace(/"/g,'""')}"`, `"${String(x.nota || '').replace(/"/g,'""')}"`].join(';')); });
+  dlCsv(lines, `entradas_mercancia_checklist_${todayStr()}.csv`);
+}
+function renderAll() {
+  renderEntradas();
+  const all = enrichList(getScopedRawItems());
+  updateBadges(all);
+  renderSalud(all);
+  renderRoturas();
+  renderInventario();
+  renderPedidos();
+  renderAvs();
+  renderTareas();
+  renderVentas();
+}
+
+loadStore();
+loadEntradas();
+syncSelects();
+renderAll();
+</script>
+</body>
+</html>
